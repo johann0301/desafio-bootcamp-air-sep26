@@ -2,6 +2,7 @@ import re
 from pathlib import Path
 
 import pandas as pd
+from sklearn.feature_extraction.text import TfidfVectorizer
 
 
 def carregar_documentos(raiz: Path) -> pd.DataFrame:
@@ -34,6 +35,12 @@ def criar_chunks(documentos: pd.DataFrame) -> pd.DataFrame:
                 }
             )
     return pd.DataFrame(chunks, columns=["doc_id", "titulo", "secao", "status", "texto"])
+
+
+def criar_indice(chunks: pd.DataFrame):
+    vetorizador = TfidfVectorizer(lowercase=True)
+    matriz_chunks = vetorizador.fit_transform(chunks["texto"])
+    return vetorizador, matriz_chunks
 
 
 def resumir_documentos(documentos: pd.DataFrame) -> pd.DataFrame:
