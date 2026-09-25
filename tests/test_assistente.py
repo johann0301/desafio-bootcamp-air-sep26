@@ -127,6 +127,31 @@ class InsumosInconsistentesTest(unittest.TestCase):
             self.assertIn("Forma da matriz: (2,", saida)
             self.assertIn("perguntas_gabarito.csv ausente", saida)
 
+    def test_registra_markdown_ausente_e_continua_com_documento_legivel(self):
+        with tempfile.TemporaryDirectory() as pasta_temporaria:
+            raiz = Path(pasta_temporaria)
+            corpus = raiz / "corpus"
+            corpus.mkdir()
+            (corpus / "POL-001.md").write_text(
+                "# Política atual\n## Regra\nTexto vigente.\n", encoding="utf-8"
+            )
+            (raiz / "metadados.csv").write_text(
+                "doc_id,titulo,status,arquivo\n"
+                "POL-001,Política atual,vigente,POL-001.md\n"
+                "POL-002,Política antiga,revogada,POL-002.md\n",
+                encoding="utf-8",
+            )
+
+            main(raiz)
+
+            saida = (raiz / "saidas.md").read_text(encoding="utf-8")
+            self.assertIn("Documentos: 1. Vigentes: 1. Revogados: 0.", saida)
+            self.assertIn("arquivo Markdown ausente para POL-002: POL-002.md.", saida)
+            self.assertIn("| POL-001 | vigente |", saida)
+            self.assertNotIn("| POL-002 | revogada |", saida)
+            self.assertIn("Total de chunks: 1.", saida)
+            self.assertIn("Forma da matriz: (1,", saida)
+
 
 class ChunkingPorSecaoTest(unittest.TestCase):
     def test_divide_secoes_sem_incluir_cabecalho_e_preserva_metadados(self):
