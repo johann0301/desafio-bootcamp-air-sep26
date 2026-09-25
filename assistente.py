@@ -20,3 +20,19 @@ def resumir_documentos(documentos: pd.DataFrame) -> pd.DataFrame:
         len(re.findall(r"\b\w+\b", texto)) for texto in documentos["texto"]
     ]
     return resumo
+
+
+def gerar_evidencia_p0(documentos: pd.DataFrame) -> str:
+    contagem = documentos["status"].value_counts()
+    linhas = [
+        "# Parte 0 — Setup e leitura do corpus",
+        "",
+        f"Documentos: {len(documentos)}. Vigentes: {contagem.get('vigente', 0)}. "
+        f"Revogados: {contagem.get('revogada', 0)}.",
+        "",
+        "| doc_id | status | número de palavras |",
+        "| --- | --- | ---: |",
+    ]
+    for doc in resumir_documentos(documentos).itertuples(index=False):
+        linhas.append(f"| {doc.doc_id} | {doc.status} | {doc.numero_palavras} |")
+    return "\n".join(linhas) + "\n"
