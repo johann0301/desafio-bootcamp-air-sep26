@@ -4,7 +4,13 @@ from pathlib import Path
 
 import pandas as pd
 
-from assistente import gerar_evidencia_p0, resumir_documentos
+from assistente import (
+    carregar_documentos,
+    criar_chunks,
+    gerar_evidencia_p0,
+    gerar_evidencia_p1,
+    resumir_documentos,
+)
 
 
 class LeituraDoCorpusTest(unittest.TestCase):
@@ -85,6 +91,112 @@ class EvidenciaDaParteZeroTest(unittest.TestCase):
         self.assertIn("| doc_id | status | número de palavras |", evidencia)
         self.assertIn("| POL-001 | vigente | 2 |", evidencia)
         self.assertIn("| POL-002 | revogada | 2 |", evidencia)
+
+
+class ChunkingPorSecaoTest(unittest.TestCase):
+    def test_divide_secoes_sem_incluir_cabecalho_e_preserva_metadados(self):
+        documentos = pd.DataFrame(
+            [
+                {
+                    "doc_id": "POL-001",
+                    "titulo": "Política nova",
+                    "status": "vigente",
+                    "texto": "# Política nova\nEmpresa: Exemplo\n\n"
+                    "## Primeira\nTexto um.\n\n## Segunda\nTexto dois.\n",
+                },
+                {
+                    "doc_id": "POL-002",
+                    "titulo": "Política antiga",
+                    "status": "revogada",
+                    "texto": "# Política antiga\nEmpresa: Exemplo\n"
+                    "## Regra\nTexto antigo.\n",
+                },
+            ]
+        )
+
+        chunks = criar_chunks(documentos)
+
+        self.assertEqual(
+            chunks.to_dict("records"),
+            [
+                {
+                    "doc_id": "POL-001",
+                    "titulo": "Política nova",
+                    "secao": "Primeira",
+                    "status": "vigente",
+                    "texto": "Texto um.",
+                },
+                {
+                    "doc_id": "POL-001",
+                    "titulo": "Política nova",
+                    "secao": "Segunda",
+                    "status": "vigente",
+                    "texto": "Texto dois.",
+                },
+                {
+                    "doc_id": "POL-002",
+                    "titulo": "Política antiga",
+                    "secao": "Regra",
+                    "status": "revogada",
+                    "texto": "Texto antigo.",
+                },
+            ],
+        )
+
+    def test_evidencia_mostra_total_por_documento_e_chunk_completo(self):
+        chunks = pd.DataFrame(
+            [
+                {
+                    "doc_id": "POL-001",
+                    "titulo": "Política nova",
+                    "secao": "Primeira",
+                    "status": "vigente",
+                    "texto": "Texto de teste.",
+                },
+                {
+                    "doc_id": "POL-001",
+                    "titulo": "Política nova",
+                    "secao": "Segunda",
+                    "status": "vigente",
+                    "texto": "Outra regra.",
+                },
+                {
+                    "doc_id": "POL-002",
+                    "titulo": "Política antiga",
+                    "secao": "Regra",
+                    "status": "revogada",
+                    "texto": "Texto antigo.",
+                },
+            ]
+        )
+
+        evidencia = gerar_evidencia_p1(chunks)
+
+        self.assertIn("Total de chunks: 3.", evidencia)
+        self.assertIn("| POL-001 | 2 |", evidencia)
+        self.assertIn("| POL-002 | 1 |", evidencia)
+        self.assertIn("doc_id: POL-001", evidencia)
+        self.assertIn("titulo: Política nova", evidencia)
+        self.assertIn("secao: Primeira", evidencia)
+        self.assertIn("status: vigente", evidencia)
+        self.assertIn("texto:\nTexto de teste.", evidencia)
+        self.assertIn("mínimo 2 e máximo 3 palavras", evidencia)
+
+    def test_corpus_real_tem_um_chunk_por_secao(self):
+        raiz = Path(__file__).resolve().parents[1]
+        if not (raiz / "metadados.csv").exists():
+            self.skipTest("Insumos locais não disponíveis")
+
+        documentos = carregar_documentos(raiz)
+        chunks = criar_chunks(documentos)
+
+        self.assertEqual(len(chunks), 46)
+        self.assertEqual((chunks["status"] == "revogada").sum(), 3)
+        self.assertTrue(chunks["texto"].str.contains("Empresa:").eq(False).all())
+        for doc in documentos.itertuples(index=False):
+            secoes = sum(linha.startswith("## ") for linha in doc.texto.splitlines())
+            encontrados = (chunks["doc_id"] == doc.doc_id).sum()
+            self.assertEqual(encontrados, secoes)
 
 
 if __name__ == "__main__":
