@@ -104,7 +104,9 @@ def main() -> None:
     status = documentos["status"].value_counts().to_dict()
     if len(documentos) != 12 or status != {"vigente": 11, "revogada": 1}:
         raise ValueError("O corpus deve ter 12 documentos: 11 vigentes e 1 revogado.")
-    (raiz / "saidas.md").write_text(gerar_evidencia_p0(documentos), encoding="utf-8")
+    chunks = criar_chunks(documentos)
+    evidencia = gerar_evidencia_p0(documentos) + "\n" + gerar_evidencia_p1(chunks)
+    (raiz / "saidas.md").write_text(evidencia, encoding="utf-8")
 
 
 if __name__ == "__main__":
