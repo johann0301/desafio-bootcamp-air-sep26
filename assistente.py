@@ -10,10 +10,24 @@ from sklearn.metrics.pairwise import cosine_similarity
 def carregar_documentos(raiz: Path) -> pd.DataFrame:
     raiz = Path(raiz)
     documentos = pd.read_csv(raiz / "metadados.csv")
-    documentos["texto"] = [
-        (raiz / "corpus" / arquivo).read_text(encoding="utf-8")
-        for arquivo in documentos["arquivo"]
-    ]
+    indices_disponiveis = []
+    textos = []
+    avisos = []
+    for indice, doc in documentos.iterrows():
+        caminho = raiz / "corpus" / doc["arquivo"]
+        try:
+            texto = caminho.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            avisos.append(
+                f"arquivo Markdown ausente para {doc['doc_id']}: {doc['arquivo']}."
+            )
+            continue
+        indices_disponiveis.append(indice)
+        textos.append(texto)
+
+    documentos = documentos.loc[indices_disponiveis].copy()
+    documentos["texto"] = textos
+    documentos.attrs["avisos_insumos"] = avisos
     return documentos
 
 
@@ -76,6 +90,8 @@ def gerar_evidencia_p0(documentos: pd.DataFrame) -> str:
                 "(11 vigentes e 1 revogado). Continuo com os documentos disponíveis.",
             ]
         )
+    for aviso in documentos.attrs.get("avisos_insumos", []):
+        linhas.extend(["", f"Inconsistência nos insumos: {aviso}"])
     return "\n".join(linhas) + "\n"
 
 
