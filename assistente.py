@@ -123,8 +123,13 @@ def main() -> None:
     if len(documentos) != 12 or status != {"vigente": 11, "revogada": 1}:
         raise ValueError("O corpus deve ter 12 documentos: 11 vigentes e 1 revogado.")
     chunks = criar_chunks(documentos)
-    evidencia = gerar_evidencia_p0(documentos) + "\n" + gerar_evidencia_p1(chunks)
-    (raiz / "saidas.md").write_text(evidencia, encoding="utf-8")
+    vetorizador, matriz_chunks = criar_indice(chunks)
+    partes = [
+        gerar_evidencia_p0(documentos),
+        gerar_evidencia_p1(chunks),
+        gerar_evidencia_p2(matriz_chunks),
+    ]
+    (raiz / "saidas.md").write_text("\n".join(partes), encoding="utf-8")
 
 
 if __name__ == "__main__":
