@@ -2,6 +2,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import pandas as pd
+
+from assistente import gerar_evidencia_p0, resumir_documentos
+
 
 class LeituraDoCorpusTest(unittest.TestCase):
     def test_carrega_o_texto_de_cada_arquivo_indicado_no_csv(self):
@@ -38,6 +42,49 @@ class LeituraDoCorpusTest(unittest.TestCase):
             )
             self.assertIn("Peça com 30 dias.", documentos.loc[0, "texto"])
             self.assertIn("Até 3 dias.", documentos.loc[1, "texto"])
+
+
+class EvidenciaDaParteZeroTest(unittest.TestCase):
+    def test_resumo_conta_palavras_sem_contar_marcadores_markdown(self):
+        documentos = pd.DataFrame(
+            [
+                {
+                    "doc_id": "POL-001",
+                    "status": "vigente",
+                    "texto": "# Título\nOlá, mundo!",
+                },
+                {
+                    "doc_id": "POL-002",
+                    "status": "revogada",
+                    "texto": "## Regra\nDois dias.",
+                },
+            ]
+        )
+
+        resumo = resumir_documentos(documentos)
+
+        self.assertEqual(
+            resumo.to_dict("records"),
+            [
+                {"doc_id": "POL-001", "status": "vigente", "numero_palavras": 3},
+                {"doc_id": "POL-002", "status": "revogada", "numero_palavras": 3},
+            ],
+        )
+
+    def test_evidencia_lista_todos_os_documentos_com_status_e_palavras(self):
+        documentos = pd.DataFrame(
+            [
+                {"doc_id": "POL-001", "status": "vigente", "texto": "Uma regra."},
+                {"doc_id": "POL-002", "status": "revogada", "texto": "Outra regra."},
+            ]
+        )
+
+        evidencia = gerar_evidencia_p0(documentos)
+
+        self.assertIn("Documentos: 2. Vigentes: 1. Revogados: 1.", evidencia)
+        self.assertIn("| doc_id | status | número de palavras |", evidencia)
+        self.assertIn("| POL-001 | vigente | 2 |", evidencia)
+        self.assertIn("| POL-002 | revogada | 2 |", evidencia)
 
 
 if __name__ == "__main__":
