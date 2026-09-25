@@ -64,6 +64,14 @@ def gerar_evidencia_p0(documentos: pd.DataFrame) -> str:
     ]
     for doc in resumir_documentos(documentos).itertuples(index=False):
         linhas.append(f"| {doc.doc_id} | {doc.status} | {doc.numero_palavras} |")
+    if len(documentos) != 12 or contagem.to_dict() != {"vigente": 11, "revogada": 1}:
+        linhas.extend(
+            [
+                "",
+                "Inconsistência nos insumos: eram esperados 12 documentos "
+                "(11 vigentes e 1 revogado). Continuo com os documentos disponíveis.",
+            ]
+        )
     return "\n".join(linhas) + "\n"
 
 
@@ -116,12 +124,9 @@ def gerar_evidencia_p2(matriz_chunks) -> str:
     )
 
 
-def main() -> None:
-    raiz = Path(__file__).resolve().parent
+def main(raiz: Path | None = None) -> None:
+    raiz = Path(raiz) if raiz is not None else Path(__file__).resolve().parent
     documentos = carregar_documentos(raiz)
-    status = documentos["status"].value_counts().to_dict()
-    if len(documentos) != 12 or status != {"vigente": 11, "revogada": 1}:
-        raise ValueError("O corpus deve ter 12 documentos: 11 vigentes e 1 revogado.")
     chunks = criar_chunks(documentos)
     vetorizador, matriz_chunks = criar_indice(chunks)
     partes = [
