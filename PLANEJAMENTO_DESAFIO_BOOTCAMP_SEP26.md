@@ -1,6 +1,6 @@
 # Planejamento — Assistente de perguntas e respostas sobre políticas internas
 
-Documento de apoio para construir e conferir a entrega individual do Desafio Bootcamp AI/R Fellowship SEP26. Fontes: `[AIR] [01 Fellowship] Desafio Bootcamp SEP26 (1).pdf` e `insumos_Desafio_Bootcamp_SEP26 (1).zip`. Este planejamento não substitui o código nem as evidências produzidas por sua execução.
+Documento de apoio para construir e conferir a entrega individual do Desafio Bootcamp AI/R Fellowship SEP26. Fontes: `[AIR] [01 Fellowship] Desafio Bootcamp SEP26 (1).pdf`, `insumos_Desafio_Bootcamp_SEP26 (1).zip` e os esclarecimentos compartilhados pelo participante. Este planejamento não substitui o código nem as evidências produzidas por sua execução. **Estado em 25/09/2026: P0–P3 concluídas; P4, P5, reflexão e ZIP pendentes. O roadmap operacional está na seção 8.**
 
 ## 1. Objetivo e escopo
 
@@ -141,3 +141,147 @@ O enunciado estima **8 a 10 horas**. Uma sequência prática é: P0–P1 e confe
 - [ ] Hit@1 e Hit@3 usam denominador nove; P10 é verificada separadamente; scores e métricas são resultados reais da execução.
 - [ ] `reflexao.md` tem 150–300 palavras e responde às três perguntas. O participante revisou e entende o código e escreveu a reflexão com sua própria voz.
 - [ ] ZIP tem o nome exigido e não contém corpus ou CSV originais.
+
+## 8. Roadmap operacional detalhado — estado verificado em 25/09/2026
+
+Esta seção transforma as regras das seções anteriores em uma sequência de trabalho. O estado abaixo foi conferido no repositório em 25/09/2026; atualizar os marcadores após cada Parte. As mensagens da reunião e do tira-dúvidas estão identificadas na seção 1. O PDF é a referência para os requisitos de entrega, e o README dos insumos explica as armadilhas do corpus.
+
+### 8.1 Como vamos trabalhar e comprovar cada passo
+
+1. Fazer uma alteração pequena por vez, com um motivo claro. Explicar ao participante qual arquivo mudou, o que a função faz e em que Parte do PDF isso se encaixa.
+2. Criar commits pequenos e separados para implementação, evidência e testes quando forem mudanças distintas. Testar a Parte inteira ao final dela, conforme a preferência combinada; correções pontuais podem receber um teste específico.
+3. Conferir o diff, executar o programa com os insumos reais, conferir as evidências geradas e só então afirmar que a etapa passou. Enviar os commits ao repositório privado e confirmar que o Git local está limpo e sincronizado.
+4. Manter o código simples e legível, com funções separadas, nomes claros e comentários curtos somente em decisões que não são evidentes. A rubrica do PDF (página 10) valoriza essa organização.
+5. Preservar a autoria real: comandos de commit executados pelo assistente não equivalem a digitação manual pelo participante. O participante deve revisar, compreender e assumir as decisões do código e redigir sua reflexão. Não apresentar commits como assinados criptograficamente nem como digitados manualmente se não foram.
+6. Não alterar os 12 Markdown, metadados.csv nem perguntas_gabarito.csv. No desenvolvimento, esses arquivos ficam disponíveis localmente; no ZIP final, os originais não entram.
+
+**Base verificada nesta data:** Python 3.12.14 local (atende ao mínimo 3.10), pandas e scikit-learn em requirements.txt, 12 Markdown, 11 documentos vigentes e um revogado, 46 chunks, matriz TF-IDF de forma (46, 350), 13 testes passando, saída reproduzível e árvore Git limpa. O código e as evidências atuais cobrem P0–P3. A execução local não depende de conta, chave de API ou serviço externo.
+
+**Histórico de desenvolvimento:** o remoto é https://github.com/johann0301/desafio-bootcamp-air-sep26. No último commit conferido, o Git registrava autor e committer como johann2007 e nenhuma assinatura criptográfica. Esses metadados não demonstram quem digitou o código; o participante deve revisar o trabalho feito com apoio da IA.
+
+### 8.2 Responsabilidade de cada arquivo
+
+| Arquivo | Função no projeto | Estado |
+| --- | --- | --- |
+| assistente.py | Lê os insumos, cria chunks e índice, executa buscar e gera as evidências. Receberá responder e a avaliação. | P0–P3 implementadas; P4–P5 pendentes. |
+| saidas.md | Evidência textual obrigatória, produzida pela execução e organizada na ordem das Partes. | P0–P3 presentes; P4–P5 pendentes. |
+| tests/test_assistente.py | Verifica leitura, chunking, indexação, busca e casos simulados de inconsistência. | 13 testes; ampliar ao concluir P4 e P5. |
+| requirements.txt | Declara as dependências diretas da implementação obrigatória. | pandas e scikit-learn; NumPy não precisa ser acrescentado para a solução atual. |
+| PLANEJAMENTO_DESAFIO_BOOTCAMP_SEP26.md | Regras, decisões, esclarecimentos e este roadmap. | Atualizar o estado sem confundi-lo com a entrega exigida. |
+| reflexao.md | Texto pessoal de 150 a 300 palavras solicitado pelo PDF. | Ainda não criado; autoria e revisão do participante. |
+| ZIP final | Pacote único a enviar na AI/R Learning. | Ainda não criado. |
+
+O corpus, os dois CSVs, o ZIP original e o PDF são insumos de desenvolvimento e estão fora do Git. A banca já possui os insumos. O planejamento e os testes apoiam o desenvolvimento; os três itens exigidos no ZIP são código, saidas.md e reflexao.md (PDF, página 8).
+
+### 8.3 P0 — Setup e leitura do corpus: concluída, com robustez a revisar
+
+**Exigência do PDF, página 5:** usar Python 3.10 ou superior; descompactar e conferir 12 Markdown e dois CSVs; ler metadados.csv com pandas; para cada linha, abrir o arquivo indicado e guardar o texto integral; confirmar 11 vigentes e um revogado. A evidência é uma tabela com doc_id, status e número de palavras de cada documento.
+
+**Como está:** carregar_documentos lê a coluna arquivo do CSV, sem supor IDs no formato POL ou vigência pelo nome. A tabela de saidas.md contém os 12 documentos. A implementação registra contagem/status divergentes e, quando um Markdown falta mas restam documentos legíveis, identifica doc_id e arquivo em saidas.md e prossegue. O caso foi testado em corpus temporário. Os 15 arquivos extraídos foram comparados com o ZIP original e estavam idênticos na revisão.
+
+**Critério de conclusão para entrega:** executar com os insumos fornecidos e conferir 12 linhas na tabela, os status esperados e nenhuma alteração nos originais. Se for detectado um erro real em algum insumo, descrevê-lo na evidência e prosseguir com os dados válidos. CSV inválido ou ausência de todos os documentos ainda exigem tratamento ou uma mensagem clara de impossibilidade; isso não afeta os insumos oficiais verificados.
+
+### 8.4 P1 — Chunking por seção: concluída
+
+**Exigência do PDF, página 5:** cada título de segundo nível, marcado por duas cerquilhas, inicia um chunk com doc_id, título, seção, status e texto. O cabeçalho Empresa: fica fora dos chunks. Registrar total, quantidade por documento e um exemplo completo.
+
+**Como está:** criar_chunks separa 46 seções em um DataFrame, incluindo as três seções da política revogada na preparação do corpus. saidas.md registra o total, as contagens dos 12 documentos, um exemplo com todos os campos e os tamanhos mínimo e máximo, conforme a faixa exemplar da rubrica.
+
+**Critério de conclusão para entrega:** manter um chunk por seção, texto íntegro da seção, campos preservados e cabeçalho excluído. Quando a resposta for construída na P4, copiar o texto do chunk sem reescrever.
+
+### 8.5 P2 — Indexação TF-IDF: concluída
+
+**Exigência do PDF, página 6:** aplicar TfidfVectorizer do scikit-learn aos textos de todos os chunks, converter para minúsculas, justificar em uma frase a decisão sobre acentos e stopwords e registrar a forma da matriz.
+
+**Como está:** o índice inclui todos os 46 chunks, inclusive os revogados. A matriz tem 46 linhas e 350 colunas. O texto de evidência explica que as minúsculas são usadas e que acentos e stopwords foram mantidos para preservar termos e negações em português. A pergunta é transformada com o mesmo vetorizador.
+
+**Conceito:** TF-IDF produz vetores numéricos esparsos baseados em palavras. Não é um modelo de embedding semântico. A similaridade do cosseno compara o vetor da pergunta com os vetores dos chunks.
+
+### 8.6 P3 — Busca top-K e vigência: concluída
+
+**Exigência do PDF, página 6:** buscar(pergunta, k=3) devolve os chunks com maior similaridade, incluindo doc_id, seção, status e score. Apenas documentos vigentes participam do ranqueamento. A evidência lista os três resultados de P01, P02 e P10 com score em duas casas.
+
+**Como está:** buscar calcula a similaridade do cosseno com o índice completo e ordena somente os índices cujos chunks têm status vigente. O filtro se baseia no CSV, nunca no sufixo _REVOGADA. O código usa sorted do Python; a resposta do tira-dúvidas permite NumPy/argsort como apoio, mas não obriga seu uso. P02 recupera a POL-005 vigente em primeiro lugar e não exibe a POL-004. O teste também usa um arquivo com sufixo _REVOGADA e status vigente para provar que o nome não decide a regra.
+
+**P10 é uma distinção importante:** a busca sempre pode devolver trechos parecidos por palavras. Isso não significa que o corpus responda à pergunta sobre estacionamento. A abstenção pertence à P4 e depende do threshold. Em uma inspeção preliminar, o primeiro doc_id de P01–P09 coincidiu com o gabarito; isso ainda não substitui a avaliação formal e documentada da P5.
+
+### 8.7 Ajustes transversais antes da entrega
+
+- [ ] Acrescentar comentários curtos no assistente.py para explicar decisões menos óbvias, principalmente separação de seções, filtro de vigência e escolha do threshold. Fazer um commit só dessa melhoria de legibilidade.
+- [ ] Revisar erros recuperáveis dos insumos: o arquivo Markdown ausente já é registrado e ignorado; CSV inválido ou nenhum documento legível ainda interrompem a execução. Não criar respostas fictícias para cobrir insumos que não existem.
+- [ ] Se o projeto evoluir para um processo que permanece aberto, invalidar o cache e refazer o índice quando o CSV ou um Markdown mudar. Hoje, uma nova política incluída no CSV entra automaticamente ao executar o script novamente.
+- [ ] Revisar o Markdown de saidas.md como texto e como documento renderizado, mantendo títulos, tabelas e exemplos legíveis para leitores de tela. Nenhuma informação essencial deve depender de cor, imagem ou emoji.
+- [ ] Conferir que nenhuma resposta ou fonte mostrada ao usuário inclui documento revogado. Sua presença nas evidências de P0–P2 continua correta porque o PDF pede o corpus completo.
+
+### 8.8 P4 — Resposta extrativa e abstenção: próxima Parte funcional
+
+**Exigência do PDF, páginas 4 e 7:** implementar responder(pergunta), chamar buscar, copiar integralmente o texto do melhor chunk, citar a fonte, aplicar threshold e imprimir somente PERGUNTA, RESPOSTA, FONTE, SCORE e STATUS, nessa ordem. STATUS aceita apenas encontrado e nao_encontrado.
+
+**Sequência de microcommits proposta:**
+
+1. Criar responder usando buscar e retornando os dados do primeiro resultado. Preservar texto, título, doc_id, nome da seção e score calculado. Não gerar resposta com LLM nem resumir o trecho.
+2. Inspecionar os melhores scores das dez perguntas antes de fixar o threshold. No diagnóstico atual, P10 teve cerca de 0.266 e o menor score entre as nove perguntas respondíveis foi cerca de 0.308. Um valor como 0.28 é candidato, não decisão final: se o índice ou o pré-processamento mudar, recalcular. O teste do PDF é estrito: score menor que o threshold indica nao_encontrado; score igual é encontrado.
+3. Montar a saída acessível em texto puro com os cinco rótulos e sem campos adicionais. Para resposta encontrada, FONTE usa doc_id, título e Seção: nome da seção. Para ausência de resposta, FONTE é nenhuma, STATUS é nao_encontrado, SCORE ainda mostra o valor calculado e RESPOSTA usa literalmente: “Não encontrei essa informação nas políticas vigentes. Procure a área de Pessoas e Cultura.”
+4. Se a FAQ liderar uma busca usada como resposta, manter a resposta extrativa e apontar também a política vigente de origem na citação, como orienta o README dos insumos. Preservar os mesmos cinco campos. Nunca citar uma política revogada.
+5. Acrescentar à Parte 4 de saidas.md o threshold escolhido, justificativa de uma ou duas frases baseada nos scores e as saídas completas de P02 e P10.
+6. Ao fechar a P4, testar uma resposta encontrada, a P10 não encontrada, o caso de igualdade com o threshold, a cópia exata do chunk, a fonte, os cinco campos e a ausência de documentos revogados. Executar o programa com o corpus real e verificar a saída gerada antes do commit de testes.
+
+**Critério de conclusão:** P02 responde com o texto vigente da POL-005 e fonte correta; P10 não usa nenhum trecho como resposta e usa a mensagem padrão; a saída permanece acessível e extrativa.
+
+### 8.9 P5 — Avaliação completa: depois da P4
+
+**Exigência do PDF, página 7:** avaliar as dez perguntas do gabarito, calcular Hit@1 e Hit@3 nas nove perguntas respondíveis, verificar P10 separadamente e analisar um erro ou caso perto do threshold em até cinco linhas.
+
+**Sequência de microcommits proposta:**
+
+1. Ler perguntas_gabarito.csv com pandas e percorrer suas dez linhas, sem escrever perguntas ou IDs no código. Rodar buscar(pergunta, k=3) e responder(pergunta) para cada linha.
+2. Para cada uma das nove perguntas cujo doc_esperado não é nao_encontrado, contar um acerto em Hit@1 se o primeiro doc_id corresponder exatamente ao esperado e em Hit@3 se ele aparecer em qualquer um dos três primeiros. Dividir cada total por nove. Não contar P10 no denominador.
+3. Criar a tabela textual com pergunta_id, doc_esperado, doc_retornado_1, score, STATUS e acerto sim/não. Manter o doc_id que a busca realmente retornou. Se a FAQ aparecer, não substituí-la pela política de origem só para elevar a métrica; a citação adicional da política é um problema distinto.
+4. Registrar se P10 recebeu STATUS nao_encontrado. Escolher um erro observado ou caso próximo do threshold, explicar em até cinco linhas uma causa plausível e uma correção que possa ser testada. Exemplos de hipóteses a investigar: stopwords puxando seções genéricas, FAQ resumindo políticas ou threshold muito baixo/alto. Não afirmar uma causa sem observar os resultados.
+5. Acrescentar à Parte 5 de saidas.md a tabela, as duas médias, o resultado de P10 e a análise. Ao final da P5, criar os testes de métricas, denominador nove, integridade dos IDs e casos sem resposta; executar tudo novamente.
+
+**Critério de conclusão:** o programa percorre as dez perguntas, os números são derivados da execução, a tabela permite conferir cada caso e a análise de erro propõe uma tentativa concreta, não uma promessa genérica.
+
+### 8.10 Conceitos estudados e alcance real do desafio
+
+| Conceito | Onde entra ou por que fica fora |
+| --- | --- |
+| RAG | O assistente recupera trechos e fundamenta a resposta neles. Nas Partes 0–5, a resposta é extrativa; geração por modelo é apenas opção do Stretch. |
+| Chunk | Seção de um Markdown marcada por duas cerquilhas. É a unidade indexada e copiada na resposta. |
+| TF-IDF | Representação numérica por palavras exigida na P2. |
+| Similaridade do cosseno | Score calculado entre pergunta e chunks na P3. |
+| Top-K | Os K chunks vigentes de maior score, com K igual a 3 por padrão. |
+| Threshold | Limite abaixo do qual a P4 se abstém; deve ser escolhido a partir dos scores observados. |
+| Ground truth e Hit@K | Gabarito e medidas de recuperação da P5; denominador nove, com P10 avaliada separadamente. |
+| Embedding semântico | Vetor de um modelo de linguagem; foi estudado, mas não é exigido e não substitui o TF-IDF obrigatório. |
+| BM25 | Ranqueador alternativo permitido como comparação no Stretch B. |
+| LLM local | Pode gerar resposta apenas no Stretch A, com prompt restrito aos chunks recuperados e citação preservada. |
+| PySpark e banco vetorial | Ferramentas para escala maior; não são necessárias nem pedidas para este corpus de 12 documentos. |
+
+### 8.11 Stretch opcional — só depois do núcleo
+
+**Opção A:** modelo aberto local, sem chave de API, com prompt que recebe apenas chunks recuperados, exige fidelidade às fontes e preserva a citação. Substitui a resposta extrativa somente na seção opcional. O novo risco é gerar afirmações sem apoio nos trechos.
+
+**Opção B:** implementar BM25 e compará-lo ao TF-IDF nas mesmas dez perguntas. Mostrar Hit@1 e Hit@3 de ambos e conclusão de até cinco linhas.
+
+Se uma opção for feita, criar no fim de saidas.md uma seção claramente identificada com a mesma estrutura de evidência da P5. O Stretch recebe avaliação separada e não aumenta a média das seis dimensões técnicas obrigatórias. Se o tempo ficar curto, priorizar P4, P5, reflexão e revisão da entrega.
+
+### 8.12 Reflexão e entrega final
+
+1. O participante escreve reflexao.md em português com 150 a 300 palavras, em texto corrido ou tópicos. Responde: por que citar FONTE e o risco empresarial de não citar; qual foi a decisão mais difícil entre chunking, pré-processamento e threshold e como foi tomada; o que mudaria na P4 com um LLM e que risco novo apareceria. Para a faixa exemplar, conectar decisões técnicas a consequências reais. A IA pode ajudar a revisar clareza e gramática, preservando a voz do participante.
+2. Executar assistente.py do início ao fim com os insumos oficiais, conferir P0–P5 em ordem em saidas.md, rodar os testes e revisar as saídas P02/P10. Confirmar que corpus e gabarito originais continuam intactos.
+3. Montar um único ZIP com o nome Desafio_Bootcamp_SEP26_SeuNome.zip. Incluir o código de entrega, saidas.md e reflexao.md. Não incluir corpus/, metadados.csv, perguntas_gabarito.csv, PDF ou ZIP original. Abrir o ZIP e conferir o conteúdo antes do envio.
+4. Enviar pela AI/R Learning até 29/09/2026, 23h59. O PDF aceita entrega parcial, avaliada pelo que contiver, mas não oferece segundo prazo. O feedback comentando o código foi relatado por um colega; não é um arquivo a preparar para o upload.
+
+### 8.13 Checklist de aceite final
+
+- [x] P0 lê pelo CSV, conta o corpus oficial e gera a tabela documental.
+- [x] P1 cria chunks por seção e mantém os metadados.
+- [x] P2 indexa todos os chunks com TF-IDF e justifica o pré-processamento.
+- [x] P3 busca top-3 vigente, exclui a POL-004 e registra P01/P02/P10.
+- [ ] Comentários curtos e revisão de erros recuperáveis restantes.
+- [ ] P4 responde em texto puro com cinco campos, fonte, trecho integral e abstenção correta para P10.
+- [ ] P5 avalia dez perguntas, calcula Hit@1/Hit@3 sobre nove casos e analisa um erro.
+- [ ] saidas.md contém P0–P5 em ordem, com evidências reais e legíveis.
+- [ ] Participante revisou o código e escreveu reflexao.md de 150 a 300 palavras.
+- [ ] ZIP final foi inspecionado e enviado sem insumos originais até o prazo.
