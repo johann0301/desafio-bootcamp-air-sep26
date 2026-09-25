@@ -128,7 +128,7 @@ Enviar **um único ZIP** pela AI/R Learning até **29/09/2026, 23h59**, chamado 
 
 ## 6. Sequência de trabalho sugerida
 
-O enunciado estima **8 a 10 horas**. Uma sequência prática é: P0–P1 e conferência dos insumos; P2 e decisão de pré-processamento; P3 e testes de vigência; P4 e inspeção dos scores para fixar o threshold; P5 e análise de erro; por fim `saidas.md`, reflexão, execução completa do código e conferência do ZIP. Antes da entrega, reforçar dois pontos observados na revisão: o tratamento de erros recuperáveis dos insumos ainda é parcial (por exemplo, Markdown ausente interrompe a leitura) e faltam comentários curtos em decisões não óbvias do código. A sugestão oficial reserva 24/09, das **10h às 11h30**, para tira-dúvidas, 28/09 para concluir P4–P5 e 29/09 para revisão e envio.
+O enunciado estima **8 a 10 horas**. Uma sequência prática é: P0–P1 e conferência dos insumos; P2 e decisão de pré-processamento; P3 e testes de vigência; P4 e inspeção dos scores para fixar o threshold; P5 e análise de erro; por fim `saidas.md`, reflexão, execução completa do código e conferência do ZIP. Antes da entrega, reforçar o tratamento de erros recuperáveis dos insumos: Markdown ausente já é registrado e a leitura continua, mas CSV inválido ou ausência de todos os documentos ainda interrompem a execução. Os comentários curtos das decisões já implementadas foram acrescentados. A sugestão oficial reserva 24/09, das **10h às 11h30**, para tira-dúvidas, 28/09 para concluir P4–P5 e 29/09 para revisão e envio.
 
 ## 7. Conferência final antes do upload
 
@@ -207,7 +207,7 @@ O corpus, os dois CSVs, o ZIP original e o PDF são insumos de desenvolvimento e
 
 ### 8.7 Ajustes transversais antes da entrega
 
-- [ ] Acrescentar comentários curtos no assistente.py para explicar decisões menos óbvias, principalmente separação de seções, filtro de vigência e escolha do threshold. Fazer um commit só dessa melhoria de legibilidade.
+- [x] Acrescentar comentários curtos no assistente.py para explicar o recorte por seção, o reaproveitamento do índice e o filtro de vigência. A escolha do threshold receberá comentário quando for implementada na P4.
 - [ ] Revisar erros recuperáveis dos insumos: o arquivo Markdown ausente já é registrado e ignorado; CSV inválido ou nenhum documento legível ainda interrompem a execução. Não criar respostas fictícias para cobrir insumos que não existem.
 - [ ] Se o projeto evoluir para um processo que permanece aberto, invalidar o cache e refazer o índice quando o CSV ou um Markdown mudar. Hoje, uma nova política incluída no CSV entra automaticamente ao executar o script novamente.
 - [ ] Revisar o Markdown de saidas.md como texto e como documento renderizado, mantendo títulos, tabelas e exemplos legíveis para leitores de tela. Nenhuma informação essencial deve depender de cor, imagem ou emoji.
@@ -279,7 +279,8 @@ Se uma opção for feita, criar no fim de saidas.md uma seção claramente ident
 - [x] P1 cria chunks por seção e mantém os metadados.
 - [x] P2 indexa todos os chunks com TF-IDF e justifica o pré-processamento.
 - [x] P3 busca top-3 vigente, exclui a POL-004 e registra P01/P02/P10.
-- [ ] Comentários curtos e revisão de erros recuperáveis restantes.
+- [x] Comentários curtos nas decisões já implementadas.
+- [ ] Revisão de erros recuperáveis restantes.
 - [ ] P4 responde em texto puro com cinco campos, fonte, trecho integral e abstenção correta para P10.
 - [ ] P5 avalia dez perguntas, calcula Hit@1/Hit@3 sobre nove casos e analisa um erro.
 - [ ] saidas.md contém P0–P5 em ordem, com evidências reais e legíveis.

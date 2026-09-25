@@ -34,6 +34,7 @@ def carregar_documentos(raiz: Path) -> pd.DataFrame:
 def criar_chunks(documentos: pd.DataFrame) -> pd.DataFrame:
     chunks = []
     for doc in documentos.itertuples(index=False):
+        # O cabeçalho anterior ao primeiro ## não vira chunk.
         secoes = list(re.finditer(r"^## (.+)$", doc.texto, flags=re.MULTILINE))
         for indice, secao in enumerate(secoes):
             inicio = secao.end()
@@ -144,6 +145,7 @@ def gerar_evidencia_p2(matriz_chunks) -> str:
     )
 
 
+# Reutiliza o mesmo vetorizador e a matriz entre perguntas da mesma execução.
 @lru_cache(maxsize=1)
 def preparar_dados(raiz: Path):
     documentos = carregar_documentos(raiz)
@@ -161,6 +163,7 @@ def buscar(pergunta: str, k: int = 3, *, raiz: Path | None = None) -> list[dict]
     vetor_pergunta = vetorizador.transform([pergunta])
     scores = cosine_similarity(vetor_pergunta, matriz_chunks).ravel()
 
+    # A vigência vem do CSV e é aplicada antes da seleção do top-K.
     indices_vigentes = [
         indice for indice, status in enumerate(chunks["status"]) if status == "vigente"
     ]
