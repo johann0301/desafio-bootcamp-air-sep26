@@ -11,6 +11,7 @@ from assistente import (
     gerar_evidencia_p0,
     gerar_evidencia_p1,
     gerar_evidencia_p2,
+    main,
     resumir_documentos,
 )
 
@@ -93,6 +94,35 @@ class EvidenciaDaParteZeroTest(unittest.TestCase):
         self.assertIn("| doc_id | status | número de palavras |", evidencia)
         self.assertIn("| POL-001 | vigente | 2 |", evidencia)
         self.assertIn("| POL-002 | revogada | 2 |", evidencia)
+
+
+class InsumosInconsistentesTest(unittest.TestCase):
+    def test_registra_divergencia_e_continua_gerando_saidas(self):
+        with tempfile.TemporaryDirectory() as pasta_temporaria:
+            raiz = Path(pasta_temporaria)
+            corpus = raiz / "corpus"
+            corpus.mkdir()
+            (corpus / "POL-001.md").write_text(
+                "# Política atual\n## Regra\nTexto vigente.\n", encoding="utf-8"
+            )
+            (corpus / "POL-002.md").write_text(
+                "# Política antiga\n## Regra\nTexto revogado.\n", encoding="utf-8"
+            )
+            (raiz / "metadados.csv").write_text(
+                "doc_id,titulo,status,arquivo\n"
+                "POL-001,Política atual,vigente,POL-001.md\n"
+                "POL-002,Política antiga,revogada,POL-002.md\n",
+                encoding="utf-8",
+            )
+
+            main(raiz)
+
+            saida = (raiz / "saidas.md").read_text(encoding="utf-8")
+            self.assertIn("Documentos: 2. Vigentes: 1. Revogados: 1.", saida)
+            self.assertIn("Inconsistência nos insumos", saida)
+            self.assertIn("| POL-002 | revogada |", saida)
+            self.assertIn("Total de chunks: 2.", saida)
+            self.assertIn("Forma da matriz: (2,", saida)
 
 
 class ChunkingPorSecaoTest(unittest.TestCase):
