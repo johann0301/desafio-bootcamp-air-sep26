@@ -160,6 +160,23 @@ def buscar(pergunta: str, k: int = 3, *, raiz: Path | None = None) -> list[dict]
     return resultados
 
 
+def gerar_evidencia_p3(raiz: Path) -> str:
+    perguntas = pd.read_csv(raiz / "perguntas_gabarito.csv")
+    linhas = ["# Parte 3 — Recuperação top-K e vigência", ""]
+    for pergunta_id in ("P01", "P02", "P10"):
+        pergunta = perguntas.loc[
+            perguntas["pergunta_id"] == pergunta_id, "pergunta"
+        ].iloc[0]
+        linhas.append(f"{pergunta_id}: {pergunta}")
+        for posicao, chunk in enumerate(buscar(pergunta, k=3, raiz=raiz), start=1):
+            linhas.append(
+                f"{posicao}. doc_id: {chunk['doc_id']} | "
+                f"seção: {chunk['secao']} | score: {chunk['score']:.2f}"
+            )
+        linhas.append("")
+    return "\n".join(linhas).rstrip() + "\n"
+
+
 def main(raiz: Path | None = None) -> None:
     raiz = Path(raiz) if raiz is not None else Path(__file__).resolve().parent
     documentos, chunks, vetorizador, matriz_chunks = preparar_dados(raiz)
@@ -167,6 +184,7 @@ def main(raiz: Path | None = None) -> None:
         gerar_evidencia_p0(documentos),
         gerar_evidencia_p1(chunks),
         gerar_evidencia_p2(matriz_chunks),
+        gerar_evidencia_p3(raiz),
     ]
     (raiz / "saidas.md").write_text("\n".join(partes), encoding="utf-8")
 
