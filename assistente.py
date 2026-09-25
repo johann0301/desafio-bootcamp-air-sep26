@@ -136,11 +136,11 @@ def preparar_dados(raiz: Path):
     return documentos, chunks, vetorizador, matriz_chunks
 
 
-def buscar(pergunta: str, k: int = 3) -> list[dict]:
+def buscar(pergunta: str, k: int = 3, *, raiz: Path | None = None) -> list[dict]:
     if k <= 0:
         return []
 
-    raiz = Path(__file__).resolve().parent
+    raiz = Path(raiz) if raiz is not None else Path(__file__).resolve().parent
     _, chunks, vetorizador, matriz_chunks = preparar_dados(raiz)
     vetor_pergunta = vetorizador.transform([pergunta])
     scores = cosine_similarity(vetor_pergunta, matriz_chunks).ravel()
