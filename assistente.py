@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
 
 
 def carregar_documentos(raiz: Path) -> pd.DataFrame:
@@ -133,6 +134,30 @@ def preparar_dados(raiz: Path):
     chunks = criar_chunks(documentos)
     vetorizador, matriz_chunks = criar_indice(chunks)
     return documentos, chunks, vetorizador, matriz_chunks
+
+
+def buscar(pergunta: str, k: int = 3) -> list[dict]:
+    if k <= 0:
+        return []
+
+    raiz = Path(__file__).resolve().parent
+    _, chunks, vetorizador, matriz_chunks = preparar_dados(raiz)
+    vetor_pergunta = vetorizador.transform([pergunta])
+    scores = cosine_similarity(vetor_pergunta, matriz_chunks).ravel()
+
+    indices_vigentes = [
+        indice for indice, status in enumerate(chunks["status"]) if status == "vigente"
+    ]
+    indices_ordenados = sorted(
+        indices_vigentes, key=lambda indice: scores[indice], reverse=True
+    )[:k]
+
+    resultados = []
+    for indice in indices_ordenados:
+        chunk = chunks.iloc[indice].to_dict()
+        chunk["score"] = float(scores[indice])
+        resultados.append(chunk)
+    return resultados
 
 
 def main(raiz: Path | None = None) -> None:
