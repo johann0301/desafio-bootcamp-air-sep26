@@ -161,12 +161,22 @@ def buscar(pergunta: str, k: int = 3, *, raiz: Path | None = None) -> list[dict]
 
 
 def gerar_evidencia_p3(raiz: Path) -> str:
-    perguntas = pd.read_csv(raiz / "perguntas_gabarito.csv")
     linhas = ["# Parte 3 — Recuperação top-K e vigência", ""]
+    caminho_gabarito = raiz / "perguntas_gabarito.csv"
+    if not caminho_gabarito.exists():
+        linhas.append("Inconsistência nos insumos: perguntas_gabarito.csv ausente.")
+        return "\n".join(linhas) + "\n"
+
+    perguntas = pd.read_csv(caminho_gabarito)
     for pergunta_id in ("P01", "P02", "P10"):
-        pergunta = perguntas.loc[
+        correspondencias = perguntas.loc[
             perguntas["pergunta_id"] == pergunta_id, "pergunta"
-        ].iloc[0]
+        ]
+        if correspondencias.empty:
+            linhas.append(f"Inconsistência nos insumos: {pergunta_id} ausente no gabarito.")
+            linhas.append("")
+            continue
+        pergunta = correspondencias.iloc[0]
         linhas.append(f"{pergunta_id}: {pergunta}")
         for posicao, chunk in enumerate(buscar(pergunta, k=3, raiz=raiz), start=1):
             linhas.append(
