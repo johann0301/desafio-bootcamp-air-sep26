@@ -179,6 +179,23 @@ def buscar(pergunta: str, k: int = 3, *, raiz: Path | None = None) -> list[dict]
     return resultados
 
 
+def responder(pergunta: str, *, raiz: Path | None = None) -> dict | None:
+    resultados = buscar(pergunta, k=1, raiz=raiz)
+    if not resultados:
+        return None
+
+    melhor = resultados[0]
+    return {
+        "pergunta": pergunta,
+        "resposta": melhor["texto"],
+        "fonte": (
+            f"{melhor['doc_id']} | {melhor['titulo']} | "
+            f"Seção: {melhor['secao']}"
+        ),
+        "score": melhor["score"],
+    }
+
+
 def gerar_evidencia_p3(raiz: Path) -> str:
     linhas = ["# Parte 3 — Recuperação top-K e vigência", ""]
     caminho_gabarito = raiz / "perguntas_gabarito.csv"
