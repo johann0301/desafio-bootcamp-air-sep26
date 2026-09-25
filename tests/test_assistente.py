@@ -5,12 +5,14 @@ from pathlib import Path
 import pandas as pd
 
 from assistente import (
+    buscar,
     carregar_documentos,
     criar_chunks,
     criar_indice,
     gerar_evidencia_p0,
     gerar_evidencia_p1,
     gerar_evidencia_p2,
+    gerar_evidencia_p3,
     main,
     resumir_documentos,
 )
@@ -123,6 +125,7 @@ class InsumosInconsistentesTest(unittest.TestCase):
             self.assertIn("| POL-002 | revogada |", saida)
             self.assertIn("Total de chunks: 2.", saida)
             self.assertIn("Forma da matriz: (2,", saida)
+            self.assertIn("perguntas_gabarito.csv ausente", saida)
 
 
 class ChunkingPorSecaoTest(unittest.TestCase):
@@ -275,6 +278,70 @@ class IndexacaoTfIdfTest(unittest.TestCase):
         self.assertGreater(matriz.shape[1], 0)
         indice_revogado = chunks.index[chunks["status"] == "revogada"][0]
         self.assertGreater(matriz[indice_revogado].nnz, 0)
+
+
+class RecuperacaoTopKTest(unittest.TestCase):
+    def test_busca_respeita_status_do_csv_e_limite_k(self):
+        with tempfile.TemporaryDirectory() as pasta_temporaria:
+            raiz = Path(pasta_temporaria)
+            corpus = raiz / "corpus"
+            corpus.mkdir()
+            (corpus / "antiga.md").write_text(
+                "# Antiga\n## Regra\nTrabalho remoto trabalho remoto.\n",
+                encoding="utf-8",
+            )
+            (corpus / "POL-010_REVOGADA.md").write_text(
+                "# Atual\n## Regra\nTrabalho remoto permitido.\n",
+                encoding="utf-8",
+            )
+            (corpus / "faq.md").write_text(
+                "# FAQ\n## Dúvida\nO trabalho remoto depende de aprovação.\n",
+                encoding="utf-8",
+            )
+            (raiz / "metadados.csv").write_text(
+                "doc_id,titulo,status,arquivo\n"
+                "POL-004,Antiga,revogada,antiga.md\n"
+                "POL-010,Atual,vigente,POL-010_REVOGADA.md\n"
+                "FAQ-001,FAQ,vigente,faq.md\n",
+                encoding="utf-8",
+            )
+
+            resultados = buscar("trabalho remoto", k=3, raiz=raiz)
+            primeiro = buscar("trabalho remoto", k=1, raiz=raiz)
+
+            self.assertEqual(len(resultados), 2)
+            self.assertEqual({r["doc_id"] for r in resultados}, {"POL-010", "FAQ-001"})
+            self.assertTrue(all(r["status"] == "vigente" for r in resultados))
+            self.assertGreaterEqual(resultados[0]["score"], resultados[1]["score"])
+            self.assertEqual(primeiro, resultados[:1])
+
+    def test_corpus_real_registra_tres_resultados_e_exclui_pol004(self):
+        raiz = Path(__file__).resolve().parents[1]
+        if not (raiz / "perguntas_gabarito.csv").exists():
+            self.skipTest("Insumos locais não disponíveis")
+
+        perguntas = pd.read_csv(raiz / "perguntas_gabarito.csv")
+        for pergunta_id in ("P01", "P02", "P10"):
+            pergunta = perguntas.loc[
+                perguntas["pergunta_id"] == pergunta_id, "pergunta"
+            ].iloc[0]
+            resultados = buscar(pergunta, raiz=raiz)
+            self.assertEqual(len(resultados), 3)
+            self.assertTrue(all(r["status"] == "vigente" for r in resultados))
+            self.assertTrue(all(r["doc_id"] != "POL-004" for r in resultados))
+            self.assertEqual(
+                [r["score"] for r in resultados],
+                sorted((r["score"] for r in resultados), reverse=True),
+            )
+            if pergunta_id == "P02":
+                self.assertEqual(resultados[0]["doc_id"], "POL-005")
+
+        evidencia = gerar_evidencia_p3(raiz)
+        self.assertEqual(evidencia.count("doc_id:"), 9)
+        self.assertNotIn("POL-004", evidencia)
+        for linha in evidencia.splitlines():
+            if "doc_id:" in linha:
+                self.assertRegex(linha, r"score: \d+\.\d{2}$")
 
 
 if __name__ == "__main__":
