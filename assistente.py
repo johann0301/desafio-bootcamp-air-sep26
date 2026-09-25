@@ -14,6 +14,28 @@ def carregar_documentos(raiz: Path) -> pd.DataFrame:
     return documentos
 
 
+def criar_chunks(documentos: pd.DataFrame) -> pd.DataFrame:
+    chunks = []
+    for doc in documentos.itertuples(index=False):
+        secoes = list(re.finditer(r"^## (.+)$", doc.texto, flags=re.MULTILINE))
+        for indice, secao in enumerate(secoes):
+            inicio = secao.end()
+            if indice + 1 < len(secoes):
+                fim = secoes[indice + 1].start()
+            else:
+                fim = len(doc.texto)
+            chunks.append(
+                {
+                    "doc_id": doc.doc_id,
+                    "titulo": doc.titulo,
+                    "secao": secao.group(1).strip(),
+                    "status": doc.status,
+                    "texto": doc.texto[inicio:fim].strip(),
+                }
+            )
+    return pd.DataFrame(chunks, columns=["doc_id", "titulo", "secao", "status", "texto"])
+
+
 def resumir_documentos(documentos: pd.DataFrame) -> pd.DataFrame:
     resumo = documentos[["doc_id", "status"]].copy()
     resumo["numero_palavras"] = [
