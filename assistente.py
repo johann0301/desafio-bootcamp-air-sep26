@@ -59,6 +59,8 @@ def gerar_evidencia_p0(documentos: pd.DataFrame) -> str:
         f"Documentos: {len(documentos)}. Vigentes: {contagem.get('vigente', 0)}. "
         f"Revogados: {contagem.get('revogada', 0)}.",
         "",
+        "Leitura dirigida pelo metadados.csv; vigência pela coluna status.",
+        "",
         "| doc_id | status | número de palavras |",
         "| --- | --- | ---: |",
     ]

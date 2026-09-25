@@ -2,6 +2,8 @@
 
 Documentos: 12. Vigentes: 11. Revogados: 1.
 
+Leitura dirigida pelo metadados.csv; vigência pela coluna status.
+
 | doc_id | status | número de palavras |
 | --- | --- | ---: |
 | POL-001 | vigente | 160 |
