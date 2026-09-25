@@ -45,3 +45,9 @@ texto:
 Esta política define as etapas dos primeiros 30 dias de um novo colaborador na Horizonte Tech.
 
 Tamanhos dos chunks: mínimo 11 e máximo 64 palavras.
+
+# Parte 2 — Indexação com TF-IDF
+
+Forma da matriz: (46, 350).
+Tamanho do vocabulário: 350.
+Pré-processamento: converti para minúsculas e mantive acentos e stopwords para preservar palavras relevantes e negações em português.
