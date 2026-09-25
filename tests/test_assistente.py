@@ -7,8 +7,10 @@ import pandas as pd
 from assistente import (
     carregar_documentos,
     criar_chunks,
+    criar_indice,
     gerar_evidencia_p0,
     gerar_evidencia_p1,
+    gerar_evidencia_p2,
     resumir_documentos,
 )
 
@@ -197,6 +199,52 @@ class ChunkingPorSecaoTest(unittest.TestCase):
             secoes = sum(linha.startswith("## ") for linha in doc.texto.splitlines())
             encontrados = (chunks["doc_id"] == doc.doc_id).sum()
             self.assertEqual(encontrados, secoes)
+
+
+class IndexacaoTfIdfTest(unittest.TestCase):
+    def test_vetoriza_todos_os_chunks_com_minusculas_sem_remover_acentos(self):
+        chunks = pd.DataFrame(
+            {
+                "status": ["vigente", "revogada", "vigente"],
+                "texto": ["Não há férias.", "Política revogada.", "Trabalho remoto."],
+            }
+        )
+
+        vetorizador, matriz = criar_indice(chunks)
+
+        self.assertEqual(matriz.shape[0], 3)
+        self.assertEqual(matriz.shape[1], len(vetorizador.vocabulary_))
+        self.assertIn("não", vetorizador.vocabulary_)
+        self.assertIn("férias", vetorizador.vocabulary_)
+        self.assertNotIn("Não", vetorizador.vocabulary_)
+        self.assertGreater(matriz[1].nnz, 0)
+
+    def test_evidencia_informa_forma_vocabulario_e_preprocessamento(self):
+        chunks = pd.DataFrame({"texto": ["Férias anuais.", "Trabalho remoto."]})
+        _, matriz = criar_indice(chunks)
+
+        evidencia = gerar_evidencia_p2(matriz)
+
+        self.assertIn(f"Forma da matriz: {matriz.shape}.", evidencia)
+        self.assertIn(
+            f"Tamanho do vocabulário: {matriz.shape[1]}.", evidencia
+        )
+        self.assertIn("minúsculas", evidencia)
+        self.assertIn("mantive acentos e stopwords", evidencia)
+
+    def test_corpus_real_indexa_todas_as_secoes(self):
+        raiz = Path(__file__).resolve().parents[1]
+        if not (raiz / "metadados.csv").exists():
+            self.skipTest("Insumos locais não disponíveis")
+
+        chunks = criar_chunks(carregar_documentos(raiz))
+        vetorizador, matriz = criar_indice(chunks)
+
+        self.assertEqual(matriz.shape[0], 46)
+        self.assertEqual(matriz.shape[1], len(vetorizador.vocabulary_))
+        self.assertGreater(matriz.shape[1], 0)
+        indice_revogado = chunks.index[chunks["status"] == "revogada"][0]
+        self.assertGreater(matriz[indice_revogado].nnz, 0)
 
 
 if __name__ == "__main__":
