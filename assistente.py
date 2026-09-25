@@ -105,6 +105,17 @@ def gerar_evidencia_p1(chunks: pd.DataFrame) -> str:
     return "\n".join(linhas) + "\n"
 
 
+def gerar_evidencia_p2(matriz_chunks) -> str:
+    linhas, colunas = matriz_chunks.shape
+    return (
+        "# Parte 2 — Indexação com TF-IDF\n\n"
+        f"Forma da matriz: ({linhas}, {colunas}).\n"
+        f"Tamanho do vocabulário: {colunas}.\n"
+        "Pré-processamento: converti para minúsculas e mantive acentos e "
+        "stopwords para preservar palavras relevantes e negações em português.\n"
+    )
+
+
 def main() -> None:
     raiz = Path(__file__).resolve().parent
     documentos = carregar_documentos(raiz)
