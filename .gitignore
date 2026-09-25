@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.pytest_cache/
+corpus/
+metadados.csv
+perguntas_gabarito.csv
+*.pdf
+insumos_Desafio_Bootcamp_SEP26*.zip
+Desafio_Bootcamp_SEP26_*.zip
+README_insumos.md
+AGENTS.md
