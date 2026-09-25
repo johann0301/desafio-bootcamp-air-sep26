@@ -60,6 +60,44 @@ def gerar_evidencia_p0(documentos: pd.DataFrame) -> str:
     return "\n".join(linhas) + "\n"
 
 
+def gerar_evidencia_p1(chunks: pd.DataFrame) -> str:
+    linhas = [
+        "# Parte 1 — Chunking por seção",
+        "",
+        f"Total de chunks: {len(chunks)}.",
+        "",
+        "| doc_id | número de chunks |",
+        "| --- | ---: |",
+    ]
+    for doc_id, quantidade in chunks.groupby("doc_id", sort=False).size().items():
+        linhas.append(f"| {doc_id} | {quantidade} |")
+
+    exemplo = chunks.iloc[0]
+    linhas.extend(
+        [
+            "",
+            "Exemplo completo de chunk:",
+            f"doc_id: {exemplo['doc_id']}",
+            f"titulo: {exemplo['titulo']}",
+            f"secao: {exemplo['secao']}",
+            f"status: {exemplo['status']}",
+            "texto:",
+            exemplo["texto"],
+        ]
+    )
+    tamanhos = [
+        len(re.findall(r"\b\w+\b", texto)) for texto in chunks["texto"]
+    ]
+    linhas.extend(
+        [
+            "",
+            f"Tamanhos dos chunks: mínimo {min(tamanhos)} e "
+            f"máximo {max(tamanhos)} palavras.",
+        ]
+    )
+    return "\n".join(linhas) + "\n"
+
+
 def main() -> None:
     raiz = Path(__file__).resolve().parent
     documentos = carregar_documentos(raiz)
