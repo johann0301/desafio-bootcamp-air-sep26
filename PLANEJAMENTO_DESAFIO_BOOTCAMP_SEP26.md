@@ -39,9 +39,9 @@ O mesmo relato diz que o **feedback da avaliação virá em um documento comenta
 
 ### P0 — Setup e leitura do corpus
 
-1. Usar Python **3.10 ou superior**, pandas e scikit-learn. `rank_bm25` é opcional. Nas Partes 0 a 5, só são permitidos essas bibliotecas e a biblioteca padrão do Python.
+1. Usar Python **3.10 ou superior**, pandas e scikit-learn. `rank_bm25` é opcional. O esclarecimento do tira-dúvidas permite usar NumPy, já instalado como dependência de pandas e scikit-learn, como apoio para manipular os arrays de similaridade; não acrescentar serviços externos ou substituir as etapas centrais por ele.
 2. Descompactar os insumos para desenvolvimento e conferir `corpus/` com 12 Markdown, `metadados.csv` e `perguntas_gabarito.csv`.
-3. Ler `metadados.csv` com pandas; para cada linha, ler o arquivo Markdown indicado e guardar o conteúdo integral na coluna `texto`.
+3. Ler `metadados.csv` com pandas; para cada linha, ler o arquivo Markdown indicado na coluna `arquivo` e guardar o conteúdo integral na coluna `texto`. O CSV é o contrato: não fixar nomes ou padrões de `doc_id` no código (a FAQ-001 já foge de `POL-...`) e não inferir vigência pelo sufixo `_REVOGADA`.
 4. Confirmar 11 documentos `vigente` e um `revogada`.
 
 **Evidência em `saidas.md`:** tabela com `doc_id`, `status` e número de palavras de **cada documento**.
@@ -64,8 +64,8 @@ O mesmo relato diz que o **feedback da avaliação virá em um documento comenta
 
 ### P3 — Recuperação top-K e vigência
 
-1. Implementar `buscar(pergunta, k=3)`. Transformar a pergunta com o **mesmo vetorizador** de P2, calcular similaridade do cosseno e devolver até K chunks com `doc_id`, seção, `status` e score.
-2. Considerar por padrão apenas chunks com `status == "vigente"` **antes de selecionar o top-K**. A POL-004 não pode aparecer nos resultados de `buscar` apresentados ao usuário, nem chegar à resposta ou à citação de `responder`.
+1. Implementar `buscar(pergunta, k=3)`. Transformar a pergunta com o **mesmo vetorizador** de P2, calcular similaridade com `cosine_similarity` do scikit-learn e devolver até K chunks com `doc_id`, seção, `status` e score. O retorno pode ser ordenado com `argsort` do NumPy, conforme o esclarecimento do tira-dúvidas.
+2. Considerar por padrão apenas chunks com `status == "vigente"` **antes de selecionar o top-K**. A vigência vem exclusivamente da coluna `status` do CSV, nunca do nome do arquivo. A POL-004 não pode aparecer nos resultados de `buscar` apresentados ao usuário, nem chegar à resposta ou à citação de `responder`.
 3. Testar P01, P02 e P10. P02 deve recuperar a regra vigente de trabalho remoto, sem a POL-004.
 
 **Evidência:** para cada uma das três perguntas, listar os **três** chunks retornados com `doc_id`, seção e score com **duas casas decimais**.
