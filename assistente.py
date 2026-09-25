@@ -1,4 +1,5 @@
 import re
+from functools import lru_cache
 from pathlib import Path
 
 import pandas as pd
@@ -126,11 +127,17 @@ def gerar_evidencia_p2(matriz_chunks) -> str:
     )
 
 
-def main(raiz: Path | None = None) -> None:
-    raiz = Path(raiz) if raiz is not None else Path(__file__).resolve().parent
+@lru_cache(maxsize=1)
+def preparar_dados(raiz: Path):
     documentos = carregar_documentos(raiz)
     chunks = criar_chunks(documentos)
     vetorizador, matriz_chunks = criar_indice(chunks)
+    return documentos, chunks, vetorizador, matriz_chunks
+
+
+def main(raiz: Path | None = None) -> None:
+    raiz = Path(raiz) if raiz is not None else Path(__file__).resolve().parent
+    documentos, chunks, vetorizador, matriz_chunks = preparar_dados(raiz)
     partes = [
         gerar_evidencia_p0(documentos),
         gerar_evidencia_p1(chunks),
