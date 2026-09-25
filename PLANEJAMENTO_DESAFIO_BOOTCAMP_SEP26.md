@@ -10,11 +10,18 @@ O corpus tem **12 Markdown**: 11 políticas e uma FAQ. Nos metadados, **11 docum
 
 O enunciado chama a abordagem de RAG, mas nas Partes 0 a 5 exige **recuperação local e resposta extrativa**. Geração por LLM, embeddings semânticos, banco vetorial e PySpark não são necessários. O processamento obrigatório não usa chave de API nem serviço de nuvem.
 
-### Ênfases relatadas da reunião (informação de segunda mão)
+### Ênfases relatadas da reunião (relato de colega, separado do PDF)
 
-Um participante relatou que a reunião enfatizou **acessibilidade**, **não exibir documentos revogados ao usuário**, o caráter **opcional do Stretch** e o uso **cuidadoso e assistivo de IA**. Esses pontos reforçam regras já presentes no enunciado. Para o assistente, não basta evitar a POL-004 na resposta final: ela não pode aparecer nos resultados de `buscar`, na `RESPOSTA` nem na `FONTE` mostrados ao usuário. Isso não elimina a obrigação de registrar o documento revogado nas evidências de leitura e chunking de P0–P2.
+- **Acessibilidade:** manter todas as evidências em texto. Na P4, usar exatamente os cinco rótulos do modelo acessível, na ordem exigida, sem depender de cor, emoji ou imagem.
+- **Vigência:** a POL-004 integra a leitura, o chunking e a indexação de P0–P2, pois o PDF pede o corpus completo; por isso aparece nas evidências de P0 e P1. Ela não pode aparecer em `buscar`, `RESPOSTA` ou `FONTE` mostrados ao usuário.
+- **Stretch:** é opcional e avaliado separadamente. Concluir P0–P5 antes de escolher LLM local ou BM25.
+- **IA e autoria:** a IA pode apoiar estudo, revisão e implementação, mas o desafio é individual. Antes da entrega, o participante deve entender e revisar o código, fazer suas próprias escolhas e escrever a reflexão com sua voz; não atribuir à digitação manual um trabalho executado pela IA.
+- **Feedback:** o colega relatou a expectativa de um documento comentando o código. Tratar isso como informação sobre a devolutiva, não como quarto arquivo de entrega: o PDF pede apenas código, `saidas.md` e `reflexao.md`. Para facilitar a leitura, usar funções claras e comentários curtos onde a decisão não for óbvia.
 
-O mesmo relato diz que o **feedback da avaliação virá em um documento comentando o código**. Isso descreve uma possível devolutiva da banca, não um quarto arquivo solicitado para entrega: o PDF exige apenas código, `saidas.md` e `reflexao.md`. Confirmar essa interpretação no tira-dúvidas se ela afetar alguma decisão.
+### Respostas do tira-dúvidas compartilhadas pelo participante
+
+1. **NumPy é permitido como apoio:** por ser dependência de pandas e scikit-learn, pode manipular o `numpy.ndarray` devolvido por `cosine_similarity`, inclusive com `argsort`. Seu uso é opcional; a implementação atual ordena com `sorted` do Python. A indexação continua com `TfidfVectorizer`, a similaridade com `cosine_similarity` e a P4 com resposta extrativa. Não acrescentar conta, chave ou serviço externo.
+2. **`metadados.csv` é o contrato:** iterar pelas linhas, abrir exatamente o caminho da coluna `arquivo` e determinar a vigência somente pela coluna `status`. Não exigir IDs no formato `POL-...` (existe `FAQ-001`) nem inferir revogação pelo sufixo `_REVOGADA`. Uma nova linha entra em uma nova execução sem alterar o código; se no futuro o programa ficar aberto continuamente, será preciso atualizar ou invalidar o índice em cache após mudanças no CSV.
 
 ## 2. Arquitetura e conceitos
 
@@ -43,6 +50,7 @@ O mesmo relato diz que o **feedback da avaliação virá em um documento comenta
 2. Descompactar os insumos para desenvolvimento e conferir `corpus/` com 12 Markdown, `metadados.csv` e `perguntas_gabarito.csv`.
 3. Ler `metadados.csv` com pandas; para cada linha, ler o arquivo Markdown indicado na coluna `arquivo` e guardar o conteúdo integral na coluna `texto`. O CSV é o contrato: não fixar nomes ou padrões de `doc_id` no código (a FAQ-001 já foge de `POL-...`) e não inferir vigência pelo sufixo `_REVOGADA`.
 4. Confirmar 11 documentos `vigente` e um `revogada`.
+5. Não alterar corpus nem gabarito. Se detectar um erro nos insumos, registrá-lo em `saidas.md` e continuar com os dados utilizáveis; se ele impedir uma etapa, explicar qual insumo faltou ou estava inválido.
 
 **Evidência em `saidas.md`:** tabela com `doc_id`, `status` e número de palavras de **cada documento**.
 
@@ -64,7 +72,7 @@ O mesmo relato diz que o **feedback da avaliação virá em um documento comenta
 
 ### P3 — Recuperação top-K e vigência
 
-1. Implementar `buscar(pergunta, k=3)`. Transformar a pergunta com o **mesmo vetorizador** de P2, calcular similaridade com `cosine_similarity` do scikit-learn e devolver até K chunks com `doc_id`, seção, `status` e score. O retorno pode ser ordenado com `argsort` do NumPy, conforme o esclarecimento do tira-dúvidas.
+1. Implementar `buscar(pergunta, k=3)`. Transformar a pergunta com o **mesmo vetorizador** de P2, calcular similaridade com `cosine_similarity` do scikit-learn e devolver até K chunks com `doc_id`, seção, `status` e score. O retorno pode ser ordenado com `argsort` do NumPy ou com `sorted` do Python; ambos preservam a regra de ordenar apenas os chunks vigentes.
 2. Considerar por padrão apenas chunks com `status == "vigente"` **antes de selecionar o top-K**. A vigência vem exclusivamente da coluna `status` do CSV, nunca do nome do arquivo. A POL-004 não pode aparecer nos resultados de `buscar` apresentados ao usuário, nem chegar à resposta ou à citação de `responder`.
 3. Testar P01, P02 e P10. P02 deve recuperar a regra vigente de trabalho remoto, sem a POL-004.
 
@@ -76,6 +84,7 @@ O mesmo relato diz que o **feedback da avaliação virá em um documento comenta
 2. Escolher o threshold depois de observar os scores de perguntas com e sem resposta. Um valor alto pode rejeitar respostas existentes; um valor baixo pode aceitar um trecho errado para P10.
 3. Se o melhor score for **menor** que o threshold, usar `STATUS: nao_encontrado`, `FONTE: nenhuma` e a mensagem literal: `Não encontrei essa informação nas políticas vigentes. Procure a área de Pessoas e Cultura.` O `SCORE` continua sendo exibido. Score igual ao threshold é encontrado.
 4. Imprimir **texto puro**, exatamente os cinco campos e rótulos abaixo, nesta ordem. Em resposta encontrada, `FONTE` deve trazer `doc_id | título | Seção: nome da seção`. O exemplo numérico de score do PDF é ilustrativo.
+5. Se um chunk da FAQ for usado como resposta, a citação deve apontar também a política vigente de origem, conforme o README dos insumos, mantendo os mesmos cinco campos e a resposta extrativa.
 
 ```text
 PERGUNTA: <pergunta>
@@ -119,14 +128,16 @@ Enviar **um único ZIP** pela AI/R Learning até **29/09/2026, 23h59**, chamado 
 
 ## 6. Sequência de trabalho sugerida
 
-O enunciado estima **8 a 10 horas**. Uma sequência prática é: P0–P1 e conferência dos insumos; P2 e decisão de pré-processamento; P3 e testes de vigência; P4 e inspeção dos scores para fixar o threshold; P5 e análise de erro; por fim `saidas.md`, reflexão, execução completa do código e conferência do ZIP. A sugestão oficial reserva 24/09, das **10h às 11h30**, para tira-dúvidas, 28/09 para concluir P4–P5 e 29/09 para revisão e envio.
+O enunciado estima **8 a 10 horas**. Uma sequência prática é: P0–P1 e conferência dos insumos; P2 e decisão de pré-processamento; P3 e testes de vigência; P4 e inspeção dos scores para fixar o threshold; P5 e análise de erro; por fim `saidas.md`, reflexão, execução completa do código e conferência do ZIP. Antes da entrega, reforçar dois pontos observados na revisão: o tratamento de erros recuperáveis dos insumos ainda é parcial (por exemplo, Markdown ausente interrompe a leitura) e faltam comentários curtos em decisões não óbvias do código. A sugestão oficial reserva 24/09, das **10h às 11h30**, para tira-dúvidas, 28/09 para concluir P4–P5 e 29/09 para revisão e envio.
 
 ## 7. Conferência final antes do upload
 
 - [ ] Código lê os 12 documentos, identifica 11 vigentes e um revogado e executa até o fim sem intervenção.
+- [ ] Leitura usa `arquivo` e `status` do CSV; uma política adicionada ao CSV entra após nova execução, sem depender de nome ou sufixo.
+- [ ] Erros detectados nos insumos são descritos em `saidas.md`; a execução prossegue quando há dados suficientes. O código tem comentários curtos nos pontos que precisam de explicação.
 - [ ] P0–P5 aparecem, em ordem e com títulos, em `saidas.md`, com todas as tabelas, saídas, justificativas e métricas exigidas acima.
 - [ ] `buscar` devolve top-K com status e score; nenhum documento revogado aparece nos resultados mostrados ao usuário, inclusive na P02, nem em `RESPOSTA` ou `FONTE`.
-- [ ] `responder` copia o chunk sem reescrever, cita documento e seção, usa os cinco campos na ordem fixa e trata P10 como `nao_encontrado`.
+- [ ] `responder` copia o chunk sem reescrever, cita documento e seção, usa os cinco campos na ordem fixa e trata P10 como `nao_encontrado`. Se usar a FAQ, aponta também a política de origem.
 - [ ] Hit@1 e Hit@3 usam denominador nove; P10 é verificada separadamente; scores e métricas são resultados reais da execução.
-- [ ] `reflexao.md` tem 150–300 palavras e responde às três perguntas.
+- [ ] `reflexao.md` tem 150–300 palavras e responde às três perguntas. O participante revisou e entende o código e escreveu a reflexão com sua própria voz.
 - [ ] ZIP tem o nome exigido e não contém corpus ou CSV originais.
