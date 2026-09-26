@@ -1,3 +1,4 @@
+import re
 import subprocess
 import sys
 import tempfile
@@ -10,7 +11,9 @@ import pandas as pd
 from assistente import (
     LIMIAR_SIMILARIDADE,
     RESPOSTA_NAO_ENCONTRADA,
+    avaliar_perguntas,
     buscar,
+    calcular_metricas,
     carregar_documentos,
     criar_chunks,
     criar_indice,
@@ -19,6 +22,7 @@ from assistente import (
     gerar_evidencia_p2,
     gerar_evidencia_p3,
     gerar_evidencia_p4,
+    gerar_evidencia_p5,
     main,
     responder,
     resumir_documentos,
@@ -498,6 +502,130 @@ class RespostaExtrativaTest(unittest.TestCase):
         self.assertIn("STATUS: encontrado", evidencia)
         self.assertIn("STATUS: nao_encontrado", evidencia)
         self.assertNotIn("POL-004", evidencia)
+
+
+class AvaliacaoComGabaritoTest(unittest.TestCase):
+    def setUp(self):
+        self.raiz = Path(__file__).resolve().parents[1]
+
+    def test_hit_k_usa_apenas_perguntas_respondiveis(self):
+        avaliacoes = pd.DataFrame(
+            [
+                {
+                    "doc_esperado": "POL-A",
+                    "doc_retornado_1": "POL-A",
+                    "doc_ids_top3": ["POL-A", "POL-B", "POL-C"],
+                },
+                {
+                    "doc_esperado": "POL-B",
+                    "doc_retornado_1": "POL-C",
+                    "doc_ids_top3": ["POL-C", "POL-B", "POL-A"],
+                },
+                {
+                    "doc_esperado": "nao_encontrado",
+                    "doc_retornado_1": "POL-C",
+                    "doc_ids_top3": ["POL-C", "POL-A", "POL-B"],
+                },
+            ]
+        )
+
+        metricas = calcular_metricas(avaliacoes)
+
+        self.assertEqual(metricas["total_respondiveis"], 2)
+        self.assertEqual(metricas["acertos_1"], 1)
+        self.assertEqual(metricas["acertos_3"], 2)
+        self.assertEqual(metricas["hit_1"], 0.5)
+        self.assertEqual(metricas["hit_3"], 1.0)
+
+    def test_avaliacao_real_percorre_gabarito_e_preserva_top3(self):
+        caminho = self.raiz / "perguntas_gabarito.csv"
+        if not caminho.exists():
+            self.skipTest("Insumos locais não disponíveis")
+        gabarito = pd.read_csv(caminho)
+
+        avaliacoes = avaliar_perguntas(self.raiz)
+        metricas = calcular_metricas(avaliacoes)
+
+        self.assertEqual(len(avaliacoes), 10)
+        self.assertEqual(
+            avaliacoes["pergunta_id"].tolist(), gabarito["pergunta_id"].tolist()
+        )
+        self.assertEqual(
+            avaliacoes["doc_esperado"].tolist(), gabarito["doc_esperado"].tolist()
+        )
+        for linha in avaliacoes.itertuples(index=False):
+            self.assertEqual(len(linha.doc_ids_top3), 3)
+            self.assertEqual(linha.doc_retornado_1, linha.doc_ids_top3[0])
+            self.assertNotIn("POL-004", linha.doc_ids_top3)
+        p10 = avaliacoes.loc[avaliacoes["pergunta_id"] == "P10"].iloc[0]
+        self.assertEqual(p10["doc_esperado"], "nao_encontrado")
+        self.assertEqual(p10["status"], "nao_encontrado")
+        self.assertEqual(metricas["total_respondiveis"], 9)
+        self.assertEqual(metricas["acertos_1"], 9)
+        self.assertEqual(metricas["acertos_3"], 9)
+
+    def test_evidencia_real_tem_tabela_metricas_e_analise_curta(self):
+        if not (self.raiz / "perguntas_gabarito.csv").exists():
+            self.skipTest("Insumos locais não disponíveis")
+
+        evidencia = gerar_evidencia_p5(self.raiz)
+        linhas_tabela = [
+            linha for linha in evidencia.splitlines() if linha.startswith("| P")
+        ]
+        linhas_analise = [
+            linha for linha in evidencia.splitlines() if re.match(r"^\d+\.", linha)
+        ]
+
+        self.assertEqual(len(linhas_tabela), 10)
+        self.assertIn("Hit@1: 9/9 = 1.00.", evidencia)
+        self.assertIn("Hit@3: 9/9 = 1.00.", evidencia)
+        self.assertIn("P10: STATUS nao_encontrado; acerto.", evidencia)
+        self.assertGreater(len(linhas_analise), 0)
+        self.assertLessEqual(len(linhas_analise), 5)
+        self.assertIn("P04 retornou POL-006", evidencia)
+        self.assertIn(evidencia, (self.raiz / "saidas.md").read_text(encoding="utf-8"))
+
+    def test_p10_com_status_errado_e_reportada_como_erro(self):
+        avaliacoes = pd.DataFrame(
+            [
+                {
+                    "pergunta_id": "P04",
+                    "doc_esperado": "POL-006",
+                    "doc_retornado_1": "POL-006",
+                    "doc_ids_top3": ["POL-006"],
+                    "score": 0.31,
+                    "status": "encontrado",
+                },
+                {
+                    "pergunta_id": "P10",
+                    "doc_esperado": "nao_encontrado",
+                    "doc_retornado_1": "POL-003",
+                    "doc_ids_top3": ["POL-003"],
+                    "score": 0.40,
+                    "status": "encontrado",
+                },
+            ]
+        )
+        with tempfile.TemporaryDirectory() as pasta_temporaria:
+            raiz = Path(pasta_temporaria)
+            (raiz / "perguntas_gabarito.csv").write_text(
+                "pergunta_id,pergunta,doc_esperado\n", encoding="utf-8"
+            )
+            with patch("assistente.avaliar_perguntas", return_value=avaliacoes):
+                evidencia = gerar_evidencia_p5(raiz)
+
+        self.assertIn(
+            "| P10 | nao_encontrado | POL-003 | 0.40 | encontrado | não |",
+            evidencia,
+        )
+        self.assertIn("P10: STATUS encontrado; erro.", evidencia)
+        self.assertIn("Hit@1: 1/1 = 1.00.", evidencia)
+
+    def test_evidencia_registra_gabarito_ausente(self):
+        with tempfile.TemporaryDirectory() as pasta_temporaria:
+            evidencia = gerar_evidencia_p5(Path(pasta_temporaria))
+
+        self.assertIn("perguntas_gabarito.csv ausente", evidencia)
 
 
 if __name__ == "__main__":

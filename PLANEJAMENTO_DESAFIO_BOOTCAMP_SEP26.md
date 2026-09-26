@@ -1,6 +1,6 @@
 # Planejamento — Assistente de perguntas e respostas sobre políticas internas
 
-Documento de apoio para construir e conferir a entrega individual do Desafio Bootcamp AI/R Fellowship SEP26. Fontes: `[AIR] [01 Fellowship] Desafio Bootcamp SEP26 (1).pdf`, `insumos_Desafio_Bootcamp_SEP26 (1).zip` e os esclarecimentos compartilhados pelo participante. Este planejamento não substitui o código nem as evidências produzidas por sua execução. **Estado em 26/09/2026: P0–P4 concluídas; P5 em andamento; reflexão e ZIP pendentes. O roadmap operacional está na seção 8.**
+Documento de apoio para construir e conferir a entrega individual do Desafio Bootcamp AI/R Fellowship SEP26. Fontes: `[AIR] [01 Fellowship] Desafio Bootcamp SEP26 (1).pdf`, `insumos_Desafio_Bootcamp_SEP26 (1).zip` e os esclarecimentos compartilhados pelo participante. Este planejamento não substitui o código nem as evidências produzidas por sua execução. **Estado em 26/09/2026: P0–P5 concluídas; revisão final, reflexão e ZIP pendentes. O roadmap operacional está na seção 8.**
 
 ## 1. Objetivo e escopo
 
@@ -155,7 +155,7 @@ Esta seção transforma as regras das seções anteriores em uma sequência de t
 5. Preservar a autoria real: comandos de commit executados pelo assistente não equivalem a digitação manual pelo participante. O participante deve revisar, compreender e assumir as decisões do código e redigir sua reflexão. Não apresentar commits como assinados criptograficamente nem como digitados manualmente se não foram.
 6. Não alterar os 12 Markdown, metadados.csv nem perguntas_gabarito.csv. No desenvolvimento, esses arquivos ficam disponíveis localmente; no ZIP final, os originais não entram.
 
-**Base verificada nesta data:** Python 3.12.14 local (atende ao mínimo 3.10), pandas e scikit-learn em requirements.txt, 12 Markdown, 11 documentos vigentes e um revogado, 46 chunks, matriz TF-IDF de forma (46, 350), 19 testes passando, saída reproduzível e árvore Git limpa. O código e as evidências atuais cobrem P0–P4. A execução local não depende de conta, chave de API ou serviço externo.
+**Base verificada nesta data:** Python 3.12.14 local (atende ao mínimo 3.10), pandas e scikit-learn em requirements.txt, 12 Markdown, 11 documentos vigentes e um revogado, 46 chunks, matriz TF-IDF de forma (46, 350), 24 testes passando, saída reproduzível e árvore Git limpa. O código e as evidências atuais cobrem P0–P5. A execução local não depende de conta, chave de API ou serviço externo.
 
 **Histórico de desenvolvimento:** o remoto é https://github.com/johann0301/desafio-bootcamp-air-sep26. No último commit conferido, o Git registrava autor e committer como johann2007 e nenhuma assinatura criptográfica. Esses metadados não demonstram quem digitou o código; o participante deve revisar o trabalho feito com apoio da IA.
 
@@ -163,9 +163,9 @@ Esta seção transforma as regras das seções anteriores em uma sequência de t
 
 | Arquivo | Função no projeto | Estado |
 | --- | --- | --- |
-| assistente.py | Lê os insumos, cria chunks e índice, executa buscar e responder e gera as evidências. Já coleta os dez casos da avaliação. | P0–P4 implementadas; P5 em andamento. |
-| saidas.md | Evidência textual obrigatória, produzida pela execução e organizada na ordem das Partes. | P0–P5 presentes; testes formais da P5 pendentes. |
-| tests/test_assistente.py | Verifica leitura, chunking, indexação, busca, resposta, fonte, limiar e inconsistências simuladas. | 19 testes passando; ampliar ao concluir P5. |
+| assistente.py | Lê os insumos, cria chunks e índice, executa buscar e responder, avalia as dez perguntas e gera as evidências. | P0–P5 implementadas. |
+| saidas.md | Evidência textual obrigatória, produzida pela execução e organizada na ordem das Partes. | P0–P5 presentes e conferidas; revisão final pendente. |
+| tests/test_assistente.py | Verifica leitura, chunking, indexação, busca, resposta, fonte, limiar, métricas e inconsistências simuladas. | 24 testes passando. |
 | requirements.txt | Declara as dependências diretas da implementação obrigatória. | pandas e scikit-learn; NumPy não precisa ser acrescentado para a solução atual. |
 | PLANEJAMENTO_DESAFIO_BOOTCAMP_SEP26.md | Regras, decisões, esclarecimentos e este roadmap. | Atualizar o estado sem confundi-lo com a entrega exigida. |
 | reflexao.md | Texto pessoal de 150 a 300 palavras solicitado pelo PDF. | Ainda não criado; autoria e revisão do participante. |
@@ -228,7 +228,7 @@ O corpus, os dois CSVs, o ZIP original e o PDF são insumos de desenvolvimento e
 
 **Critério de conclusão:** P02 responde com o texto vigente da POL-005 e fonte correta; P10 não usa nenhum trecho como resposta e usa a mensagem padrão; a saída permanece acessível e extrativa.
 
-### 8.9 P5 — Avaliação completa: em andamento
+### 8.9 P5 — Avaliação completa: concluída
 
 **Exigência do PDF, página 7:** avaliar as dez perguntas do gabarito, calcular Hit@1 e Hit@3 nas nove perguntas respondíveis, verificar P10 separadamente e analisar um erro ou caso perto do threshold em até cinco linhas.
 
@@ -238,7 +238,7 @@ O corpus, os dois CSVs, o ZIP original e o PDF são insumos de desenvolvimento e
 2. [Concluído] Para cada pergunta cujo doc_esperado não é nao_encontrado, contar um acerto em Hit@1 se o primeiro doc_id corresponder exatamente ao esperado e em Hit@3 se ele aparecer em qualquer um dos três primeiros. Dividir cada total pelas perguntas respondíveis; no gabarito oficial são nove, sem contar P10. Na execução atual, as duas métricas deram 9/9 (1,00).
 3. [Concluído] Criar a tabela textual com pergunta_id, doc_esperado, doc_retornado_1, score, STATUS e acerto sim/não. Manter o doc_id que a busca realmente retornou. Se a FAQ aparecer, não substituí-la pela política de origem só para elevar a métrica; a citação adicional da política é um problema distinto.
 4. [Concluído] Registrar se P10 recebeu STATUS nao_encontrado. Escolher um erro observado ou caso próximo do threshold, explicar em até cinco linhas uma causa plausível e uma correção que possa ser testada. A P04 ficou a 0,018 do limiar; a análise em saidas.md aponta uma diferença de vocabulário observada e propõe comparar duas formas de indexação.
-5. A tabela, as duas médias, o resultado de P10 e a análise já constam em saidas.md. Ao final da P5, criar os testes de métricas, denominador nove, integridade dos IDs e casos sem resposta; executar tudo novamente.
+5. [Concluído] A tabela, as duas médias, o resultado de P10 e a análise constam em saidas.md. Os testes cobrem métricas, denominador nove, integridade dos IDs e caso sem resposta; a suíte e o programa completo passaram com os insumos reais.
 
 **Critério de conclusão:** o programa percorre as dez perguntas, os números são derivados da execução, a tabela permite conferir cada caso e a análise de erro propõe uma tentativa concreta, não uma promessa genérica.
 
@@ -282,7 +282,7 @@ Se uma opção for feita, criar no fim de saidas.md uma seção claramente ident
 - [x] Comentários curtos nas decisões já implementadas.
 - [ ] Revisão de erros recuperáveis restantes.
 - [x] P4 responde em texto puro com cinco campos, fonte, trecho integral e abstenção correta para P10.
-- [ ] P5 avalia dez perguntas, calcula Hit@1/Hit@3 sobre nove casos e analisa um erro.
-- [ ] saidas.md contém P0–P5 em ordem, com evidências reais e legíveis.
+- [x] P5 avalia dez perguntas, calcula Hit@1/Hit@3 sobre nove casos e analisa um caso próximo do limiar.
+- [x] saidas.md contém P0–P5 em ordem, com evidências reais e legíveis.
 - [ ] Participante revisou o código e escreveu reflexao.md de 150 a 300 palavras.
 - [ ] ZIP final foi inspecionado e enviado sem insumos originais até o prazo.
