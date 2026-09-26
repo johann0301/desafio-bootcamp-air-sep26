@@ -405,6 +405,23 @@ def gerar_evidencia_p5(raiz: Path) -> str:
             f"{linha.doc_retornado_1} | {linha.score:.2f} | "
             f"{linha.status} | {'sim' if acerto else 'não'} |"
         )
+    linhas.append("")
+    metricas = calcular_metricas(avaliacoes)
+    total = metricas["total_respondiveis"]
+    linhas.append(
+        f"Hit@1: {metricas['acertos_1']}/{total} = {metricas['hit_1']:.2f}."
+    )
+    linhas.append(
+        f"Hit@3: {metricas['acertos_3']}/{total} = {metricas['hit_3']:.2f}."
+    )
+    linhas.append("")
+
+    sem_resposta = avaliacoes.loc[
+        avaliacoes["doc_esperado"] == "nao_encontrado"
+    ]
+    for linha in sem_resposta.itertuples(index=False):
+        resultado = "acerto" if linha.status == "nao_encontrado" else "erro"
+        linhas.append(f"{linha.pergunta_id}: STATUS {linha.status}; {resultado}.")
     return "\n".join(linhas) + "\n"
 
 

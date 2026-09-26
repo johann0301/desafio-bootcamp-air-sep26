@@ -111,3 +111,8 @@ Acerto: nas perguntas respondíveis, o primeiro documento deve ser o esperado; n
 | P08 | POL-009 | POL-009 | 0.47 | encontrado | sim |
 | P09 | POL-010 | POL-010 | 0.32 | encontrado | sim |
 | P10 | nao_encontrado | POL-003 | 0.27 | nao_encontrado | sim |
+
+Hit@1: 9/9 = 1.00.
+Hit@3: 9/9 = 1.00.
+
+P10: STATUS nao_encontrado; acerto.
