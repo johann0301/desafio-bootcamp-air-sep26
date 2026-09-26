@@ -23,7 +23,7 @@ python assistente.py "Quando recebo meus acessos?"
 python assistente.py "Qual é a política de estacionamento da empresa?"
 ```
 
-Sem pergunta, o script gera `saidas.md` com as evidências das Partes 0–5. Com uma pergunta, imprime apenas `PERGUNTA`, `RESPOSTA`, `FONTE`, `SCORE` e `STATUS`. A busca considera apenas chunks com `status == "vigente"`.
+Sem pergunta, o script gera `saidas.md` com as evidências das Partes 0–5. Com uma pergunta, imprime apenas `PERGUNTA`, `RESPOSTA`, `FONTE`, `SCORE` e `STATUS`. A busca considera apenas chunks com `status == "vigente"`. O índice ignora diferenças de acento. Para evitar respostas sobre temas ausentes, `responder` também verifica se os termos específicos da pergunta têm apoio nos documentos vigentes; mesmo um score acima do limiar pode resultar em `nao_encontrado`.
 
 ## Testar várias perguntas no terminal
 

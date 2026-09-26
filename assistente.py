@@ -14,6 +14,12 @@ RESPOSTA_NAO_ENCONTRADA = (
     "Não encontrei essa informação nas políticas vigentes. "
     "Procure a área de Pessoas e Cultura."
 )
+TERMOS_GENERICOS_CONSULTA = frozenset(
+    "a as o os um uma de da do das dos em no na nos nas e ou que qual quais "
+    "como quando por para com sem ao aos ate apos eu meu minha meus minhas "
+    "posso pode devo deve quanto quantos quantas politica politicas empresa "
+    "empresas valor valores informacao informacoes".split()
+)
 
 
 def carregar_documentos(raiz: Path) -> pd.DataFrame:
@@ -82,7 +88,7 @@ def criar_chunks(documentos: pd.DataFrame) -> pd.DataFrame:
 
 
 def criar_indice(chunks: pd.DataFrame):
-    vetorizador = TfidfVectorizer(lowercase=True)
+    vetorizador = TfidfVectorizer(lowercase=True, strip_accents="unicode")
     # O título da seção ajuda a recuperar perguntas que a FAQ não repete no corpo.
     textos_indexados = chunks["secao"] + " " + chunks["texto"]
     matriz_chunks = vetorizador.fit_transform(textos_indexados)
@@ -174,8 +180,9 @@ def gerar_evidencia_p2(matriz_chunks) -> str:
         f"- Tamanho do vocabulário: {colunas}.\n"
         "- Campos indexados: nome da seção e texto do chunk, para recuperar "
         "perguntas presentes no título da seção.\n"
-        "- Pré-processamento: converti para minúsculas e mantive acentos e "
-        "stopwords para preservar palavras relevantes e negações em português.\n"
+        "- Pré-processamento: converti para minúsculas, removi acentos para "
+        "aceitar perguntas sem acentuação e mantive stopwords para preservar "
+        "negações em português.\n"
     )
 
 
@@ -225,6 +232,22 @@ def resposta_nao_encontrada(pergunta: str, score: float) -> dict:
     }
 
 
+def sem_suporte_lexical(
+    pergunta: str, vetorizador: TfidfVectorizer, chunks: pd.DataFrame
+) -> bool:
+    analisar = vetorizador.build_analyzer()
+    termos = set(analisar(pergunta)) - TERMOS_GENERICOS_CONSULTA
+    vocabulario_vigente = set()
+    for chunk in chunks.loc[chunks["status"] == "vigente"].itertuples(index=False):
+        vocabulario_vigente.update(analisar(chunk.secao + " " + chunk.texto))
+    conhecidos = sum(termo in vocabulario_vigente for termo in termos)
+    desconhecidos = len(termos) - conhecidos
+    # Uma palavra comum isolada não sustenta resposta sobre tema ausente.
+    return conhecidos == 0 or (
+        desconhecidos > 0 and (conhecidos < 2 or conhecidos < desconhecidos)
+    )
+
+
 def montar_fonte(chunk: dict, raiz: Path | None = None) -> str | None:
     fonte = (
         f"{chunk['doc_id']} | {chunk['titulo']} | "
@@ -257,6 +280,11 @@ def responder(pergunta: str, *, raiz: Path | None = None) -> dict:
     score = melhor["score"] if melhor else 0.0
 
     if score < LIMIAR_SIMILARIDADE:
+        return resposta_nao_encontrada(pergunta, score)
+
+    raiz = Path(raiz) if raiz is not None else Path(__file__).resolve().parent
+    _, chunks, vetorizador, _ = preparar_dados(raiz)
+    if sem_suporte_lexical(pergunta, vetorizador, chunks):
         return resposta_nao_encontrada(pergunta, score)
 
     fonte = montar_fonte(melhor, raiz=raiz)
@@ -358,7 +386,8 @@ def gerar_evidencia_p4(raiz: Path) -> str:
         linhas.append(
             f"Threshold: {LIMIAR_SIMILARIDADE:.2f}. Escolhi esse valor entre "
             f"o score da P10 sem resposta ({respostas['P10']['score']:.3f}) "
-            f"e o menor score das perguntas respondíveis ({menor_score:.3f})."
+            f"e o menor score das perguntas respondíveis ({menor_score:.3f}). "
+            "Consultas sem termos específicos suficientes nos documentos vigentes também são recusadas."
         )
         linhas.append("")
     else:

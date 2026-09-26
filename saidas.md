@@ -53,10 +53,10 @@ Tamanhos dos chunks: mínimo 11 e máximo 64 palavras.
 
 # Parte 2 — Indexação com TF-IDF
 
-- Forma da matriz: (46, 366).
-- Tamanho do vocabulário: 366.
+- Forma da matriz: (46, 364).
+- Tamanho do vocabulário: 364.
 - Campos indexados: nome da seção e texto do chunk, para recuperar perguntas presentes no título da seção.
-- Pré-processamento: converti para minúsculas e mantive acentos e stopwords para preservar palavras relevantes e negações em português.
+- Pré-processamento: converti para minúsculas, removi acentos para aceitar perguntas sem acentuação e mantive stopwords para preservar negações em português.
 
 # Parte 3 — Recuperação top-K e vigência
 
@@ -80,7 +80,7 @@ P10: Qual é a política de estacionamento da empresa?
 
 # Parte 4 — Resposta extrativa e regra de não encontrado
 
-Threshold: 0.29. Escolhi esse valor entre o score da P10 sem resposta (0.215) e o menor score das perguntas respondíveis (0.300).
+Threshold: 0.29. Escolhi esse valor entre o score da P10 sem resposta (0.215) e o menor score das perguntas respondíveis (0.301). Consultas sem termos específicos suficientes nos documentos vigentes também são recusadas.
 
 ## P02
 
@@ -126,7 +126,7 @@ P10: STATUS nao_encontrado; acerto.
 
 ## Análise de caso próximo do limiar
 
-1. P05 retornou POL-009 com score 0.300, a 0.010 do limiar 0.29.
+1. P05 retornou POL-009 com score 0.301, a 0.011 do limiar 0.29.
 2. A pergunta usa ‘tamanho’ e ‘senha’, mas o trecho usa ‘caracteres’ e ‘senhas’; essa diferença de palavras reduz a sobreposição lexical.
 3. Eu compararia o TF-IDF atual com n-gramas de caracteres do scikit-learn, mantendo a resposta extrativa, e mediria P05, P10, Hit@1, Hit@3 e o limiar.
 
