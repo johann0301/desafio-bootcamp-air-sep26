@@ -334,6 +334,26 @@ def gerar_evidencia_p4(raiz: Path) -> str:
     return "\n".join(linhas).rstrip() + "\n"
 
 
+def avaliar_perguntas(raiz: Path) -> pd.DataFrame:
+    perguntas = pd.read_csv(raiz / "perguntas_gabarito.csv")
+    avaliacoes = []
+    for linha in perguntas.itertuples(index=False):
+        resultados = buscar(linha.pergunta, k=3, raiz=raiz)
+        resposta = responder(linha.pergunta, raiz=raiz)
+        avaliacoes.append(
+            {
+                "pergunta_id": linha.pergunta_id,
+                "pergunta": linha.pergunta,
+                "doc_esperado": linha.doc_esperado,
+                "doc_retornado_1": resultados[0]["doc_id"] if resultados else "nenhum",
+                "doc_ids_top3": [chunk["doc_id"] for chunk in resultados],
+                "score": resposta["score"],
+                "status": resposta["status"],
+            }
+        )
+    return pd.DataFrame(avaliacoes)
+
+
 def main(raiz: Path | None = None) -> None:
     raiz = Path(raiz) if raiz is not None else Path(__file__).resolve().parent
     documentos, chunks, vetorizador, matriz_chunks = preparar_dados(raiz)

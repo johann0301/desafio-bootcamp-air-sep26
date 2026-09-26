@@ -1,6 +1,6 @@
 # Planejamento — Assistente de perguntas e respostas sobre políticas internas
 
-Documento de apoio para construir e conferir a entrega individual do Desafio Bootcamp AI/R Fellowship SEP26. Fontes: `[AIR] [01 Fellowship] Desafio Bootcamp SEP26 (1).pdf`, `insumos_Desafio_Bootcamp_SEP26 (1).zip` e os esclarecimentos compartilhados pelo participante. Este planejamento não substitui o código nem as evidências produzidas por sua execução. **Estado em 26/09/2026: P0–P4 concluídas; P5, reflexão e ZIP pendentes. O roadmap operacional está na seção 8.**
+Documento de apoio para construir e conferir a entrega individual do Desafio Bootcamp AI/R Fellowship SEP26. Fontes: `[AIR] [01 Fellowship] Desafio Bootcamp SEP26 (1).pdf`, `insumos_Desafio_Bootcamp_SEP26 (1).zip` e os esclarecimentos compartilhados pelo participante. Este planejamento não substitui o código nem as evidências produzidas por sua execução. **Estado em 26/09/2026: P0–P4 concluídas; P5 em andamento; reflexão e ZIP pendentes. O roadmap operacional está na seção 8.**
 
 ## 1. Objetivo e escopo
 
@@ -163,7 +163,7 @@ Esta seção transforma as regras das seções anteriores em uma sequência de t
 
 | Arquivo | Função no projeto | Estado |
 | --- | --- | --- |
-| assistente.py | Lê os insumos, cria chunks e índice, executa buscar e responder e gera as evidências. Receberá a avaliação. | P0–P4 implementadas; P5 pendente. |
+| assistente.py | Lê os insumos, cria chunks e índice, executa buscar e responder e gera as evidências. Já coleta os dez casos da avaliação. | P0–P4 implementadas; P5 em andamento. |
 | saidas.md | Evidência textual obrigatória, produzida pela execução e organizada na ordem das Partes. | P0–P4 presentes; P5 pendente. |
 | tests/test_assistente.py | Verifica leitura, chunking, indexação, busca, resposta, fonte, limiar e inconsistências simuladas. | 19 testes passando; ampliar ao concluir P5. |
 | requirements.txt | Declara as dependências diretas da implementação obrigatória. | pandas e scikit-learn; NumPy não precisa ser acrescentado para a solução atual. |
@@ -228,13 +228,13 @@ O corpus, os dois CSVs, o ZIP original e o PDF são insumos de desenvolvimento e
 
 **Critério de conclusão:** P02 responde com o texto vigente da POL-005 e fonte correta; P10 não usa nenhum trecho como resposta e usa a mensagem padrão; a saída permanece acessível e extrativa.
 
-### 8.9 P5 — Avaliação completa: depois da P4
+### 8.9 P5 — Avaliação completa: em andamento
 
 **Exigência do PDF, página 7:** avaliar as dez perguntas do gabarito, calcular Hit@1 e Hit@3 nas nove perguntas respondíveis, verificar P10 separadamente e analisar um erro ou caso perto do threshold em até cinco linhas.
 
 **Sequência de microcommits proposta:**
 
-1. Ler perguntas_gabarito.csv com pandas e percorrer suas dez linhas, sem escrever perguntas ou IDs no código. Rodar buscar(pergunta, k=3) e responder(pergunta) para cada linha.
+1. [Concluído] Ler perguntas_gabarito.csv com pandas e percorrer suas dez linhas, sem escrever perguntas ou IDs no código. Rodar buscar(pergunta, k=3) e responder(pergunta) para cada linha.
 2. Para cada uma das nove perguntas cujo doc_esperado não é nao_encontrado, contar um acerto em Hit@1 se o primeiro doc_id corresponder exatamente ao esperado e em Hit@3 se ele aparecer em qualquer um dos três primeiros. Dividir cada total por nove. Não contar P10 no denominador.
 3. Criar a tabela textual com pergunta_id, doc_esperado, doc_retornado_1, score, STATUS e acerto sim/não. Manter o doc_id que a busca realmente retornou. Se a FAQ aparecer, não substituí-la pela política de origem só para elevar a métrica; a citação adicional da política é um problema distinto.
 4. Registrar se P10 recebeu STATUS nao_encontrado. Escolher um erro observado ou caso próximo do threshold, explicar em até cinco linhas uma causa plausível e uma correção que possa ser testada. Exemplos de hipóteses a investigar: stopwords puxando seções genéricas, FAQ resumindo políticas ou threshold muito baixo/alto. Não afirmar uma causa sem observar os resultados.
