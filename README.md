@@ -42,7 +42,7 @@ python comparar_bm25.py
 
 Na .venv atual, que foi criada sem pip, instale o opcional com `uv pip install --python .venv/bin/python -r requirements-stretch.txt`.
 
-Esse segundo script regenera as Partes 0–5 e acrescenta ao fim de `saidas.md` a comparação TF-IDF × BM25. As duas buscas usam seção + texto e o mesmo filtro de vigência. Os scores dos métodos têm escalas diferentes; o limiar da resposta obrigatória vale somente para a busca TF-IDF.
+Esse segundo script regenera as Partes 0–5 e acrescenta ao fim de `saidas.md` a comparação TF-IDF × BM25. As duas buscas usam seção + texto, minúsculas sem acentos e o mesmo filtro de vigência. Os scores dos métodos têm escalas diferentes; o limiar da resposta obrigatória vale somente para a busca TF-IDF.
 
 ## Testar
 

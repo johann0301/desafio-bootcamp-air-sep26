@@ -35,6 +35,8 @@ class ComparacaoBM25Test(unittest.TestCase):
         indice = criar_indice_bm25(chunks)
         acesso = buscar_bm25("Quando recebo meus acessos?", chunks, indice, k=1)
         self.assertEqual(acesso[0]["doc_id"], "FAQ-001")
+        ferias_sem_acento = buscar_bm25("ferias?", chunks, indice, k=1)
+        self.assertEqual(ferias_sem_acento[0]["doc_id"], "POL-002")
         self.assertEqual(base.loc[base["pergunta_id"] == "P10", "status"].iloc[0], "nao_encontrado")
 
         evidencia = gerar_evidencia_stretch(raiz)

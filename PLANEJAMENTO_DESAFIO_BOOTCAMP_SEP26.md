@@ -269,7 +269,7 @@ O corpus, os dois CSVs, o ZIP original e o PDF são insumos de desenvolvimento e
 
 **Opção A:** modelo aberto local, sem chave de API, com prompt que recebe apenas chunks recuperados, exige fidelidade às fontes e preserva a citação. Substitui a resposta extrativa somente na seção opcional. O novo risco é gerar afirmações sem apoio nos trechos.
 
-**Opção B — concluída:** comparar_bm25.py usa rank_bm25 e os mesmos chunks (seção + texto) do TF-IDF, filtra revogados e avalia as dez perguntas. Os dois métodos alcançaram Hit@1 = 9/9 e Hit@3 = 9/9; P10 mantém STATUS nao_encontrado no assistente base. Os scores BM25 não usam a escala do cosseno. A evidência e uma conclusão de três linhas estão no fim de saidas.md. A consulta extra sobre acessos devolveu FAQ-001 em ambos os métodos.
+**Opção B — concluída:** comparar_bm25.py usa rank_bm25, os mesmos chunks (seção + texto) e a mesma normalização de minúsculas e acentos do TF-IDF, filtra revogados e avalia as dez perguntas. Os dois métodos alcançaram Hit@1 = 9/9 e Hit@3 = 9/9; P10 mantém STATUS nao_encontrado no assistente base. Os scores BM25 não usam a escala do cosseno. A evidência e uma conclusão de três linhas estão no fim de saidas.md. A consulta extra sobre acessos devolveu FAQ-001 em ambos os métodos.
 
 A Opção B está em uma seção própria no fim de saidas.md. O Stretch recebe avaliação separada e não aumenta a média das seis dimensões técnicas obrigatórias. A Opção A continua possível, mas exige instalar e validar um modelo local; não é necessária para cumprir o Stretch.
 

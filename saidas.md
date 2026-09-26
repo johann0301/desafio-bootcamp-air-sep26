@@ -132,12 +132,12 @@ P10: STATUS nao_encontrado; acerto.
 
 # Stretch opcional — Opção B: TF-IDF × BM25
 
-O BM25 usa os mesmos chunks e os campos seção + texto. Ambos os métodos excluem documentos revogados antes de escolher o top-3.
+O BM25 usa os mesmos chunks, os campos seção + texto e minúsculas sem acentos. Ambos os métodos excluem documentos revogados antes de escolher o top-3.
 
 | pergunta_id | doc_esperado | top-1 TF-IDF | top-1 BM25 | score BM25 | STATUS base | acerto BM25 |
 | --- | --- | --- | --- | ---: | --- | --- |
 | P01 | POL-002 | POL-002 | POL-002 | 10.09 | encontrado | sim |
-| P02 | POL-005 | POL-005 | POL-005 | 11.97 | encontrado | sim |
+| P02 | POL-005 | POL-005 | POL-005 | 11.96 | encontrado | sim |
 | P03 | POL-003 | POL-003 | POL-003 | 14.65 | encontrado | sim |
 | P04 | POL-006 | POL-006 | POL-006 | 10.60 | encontrado | sim |
 | P05 | POL-009 | POL-009 | POL-009 | 6.41 | encontrado | sim |

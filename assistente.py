@@ -8,7 +8,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 
-# P10 marcou 0,215; a menor pergunta respondível marcou 0,300.
+# P10 marcou 0,215; a menor pergunta respondível marcou 0,301.
 LIMIAR_SIMILARIDADE = 0.29
 RESPOSTA_NAO_ENCONTRADA = (
     "Não encontrei essa informação nas políticas vigentes. "

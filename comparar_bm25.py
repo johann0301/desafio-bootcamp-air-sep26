@@ -1,6 +1,7 @@
 """Comparação opcional de recuperação TF-IDF e BM25 (Stretch B)."""
 
 import re
+import unicodedata
 from pathlib import Path
 
 import pandas as pd
@@ -18,8 +19,13 @@ from assistente import (
 
 
 def tokenizar(texto: str) -> list[str]:
-    """Usa palavras de pelo menos dois caracteres, como o TF-IDF padrão."""
-    return re.findall(r"(?u)\b\w\w+\b", texto.lower())
+    """Repete minúsculas, remoção de acentos e tamanho mínimo do TF-IDF."""
+    sem_acentos = "".join(
+        caractere
+        for caractere in unicodedata.normalize("NFKD", texto.lower())
+        if not unicodedata.combining(caractere)
+    )
+    return re.findall(r"(?u)\b\w\w+\b", sem_acentos)
 
 
 def criar_indice_bm25(chunks: pd.DataFrame) -> BM25Okapi:
@@ -83,7 +89,7 @@ def gerar_evidencia_stretch(raiz: Path) -> str:
     linhas = [
         "# Stretch opcional — Opção B: TF-IDF × BM25",
         "",
-        "O BM25 usa os mesmos chunks e os campos seção + texto. "
+        "O BM25 usa os mesmos chunks, os campos seção + texto e minúsculas sem acentos. "
         "Ambos os métodos excluem documentos revogados antes de escolher o top-3.",
         "",
         "| pergunta_id | doc_esperado | top-1 TF-IDF | top-1 BM25 | score BM25 | STATUS base | acerto BM25 |",
