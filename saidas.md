@@ -53,33 +53,34 @@ Tamanhos dos chunks: mínimo 11 e máximo 64 palavras.
 
 # Parte 2 — Indexação com TF-IDF
 
-- Forma da matriz: (46, 350).
-- Tamanho do vocabulário: 350.
+- Forma da matriz: (46, 366).
+- Tamanho do vocabulário: 366.
+- Campos indexados: nome da seção e texto do chunk, para recuperar perguntas presentes no título da seção.
 - Pré-processamento: converti para minúsculas e mantive acentos e stopwords para preservar palavras relevantes e negações em português.
 
 # Parte 3 — Recuperação top-K e vigência
 
 P01: Com quantos dias de antecedência devo solicitar minhas férias?
 
-1. doc_id: POL-002 | seção: Como solicitar | score: 0.41
-2. doc_id: POL-002 | seção: Venda de dias | score: 0.41
-3. doc_id: POL-002 | seção: Direito a férias | score: 0.25
+1. doc_id: POL-002 | seção: Como solicitar | score: 0.45
+2. doc_id: POL-002 | seção: Venda de dias | score: 0.36
+3. doc_id: POL-002 | seção: Direito a férias | score: 0.26
 
 P02: Quantos dias por semana posso trabalhar de forma remota?
 
-1. doc_id: POL-005 | seção: Regra de trabalho remoto | score: 0.53
-2. doc_id: FAQ-001 | seção: Posso trabalhar remoto todos os dias? | score: 0.20
-3. doc_id: POL-008 | seção: Entrevista de saída | score: 0.17
+1. doc_id: POL-005 | seção: Regra de trabalho remoto | score: 0.45
+2. doc_id: FAQ-001 | seção: Posso trabalhar remoto todos os dias? | score: 0.41
+3. doc_id: POL-008 | seção: Entrevista de saída | score: 0.13
 
 P10: Qual é a política de estacionamento da empresa?
 
-1. doc_id: POL-003 | seção: Auxílio para trabalho remoto | score: 0.27
-2. doc_id: POL-008 | seção: Aviso | score: 0.21
-3. doc_id: POL-001 | seção: Objetivo | score: 0.18
+1. doc_id: POL-003 | seção: Auxílio para trabalho remoto | score: 0.21
+2. doc_id: POL-008 | seção: Aviso | score: 0.19
+3. doc_id: POL-001 | seção: Objetivo | score: 0.17
 
 # Parte 4 — Resposta extrativa e regra de não encontrado
 
-Threshold: 0.29. Escolhi esse valor entre o score da P10 sem resposta (0.266) e o menor score das perguntas respondíveis (0.308).
+Threshold: 0.29. Escolhi esse valor entre o score da P10 sem resposta (0.215) e o menor score das perguntas respondíveis (0.300).
 
 ## P02
 
@@ -87,7 +88,7 @@ Threshold: 0.29. Escolhi esse valor entre o score da P10 sem resposta (0.266) e 
 PERGUNTA: Quantos dias por semana posso trabalhar de forma remota?
 RESPOSTA: O colaborador pode trabalhar de forma remota em até 3 dias por semana. Os dias presenciais obrigatórios são terça-feira e quinta-feira.
 FONTE: POL-005 | Política de Trabalho Híbrido (versão 2) | Seção: Regra de trabalho remoto
-SCORE: 0.53
+SCORE: 0.45
 STATUS: encontrado
 ```
 
@@ -97,7 +98,7 @@ STATUS: encontrado
 PERGUNTA: Qual é a política de estacionamento da empresa?
 RESPOSTA: Não encontrei essa informação nas políticas vigentes. Procure a área de Pessoas e Cultura.
 FONTE: nenhuma
-SCORE: 0.27
+SCORE: 0.21
 STATUS: nao_encontrado
 ```
 
@@ -107,16 +108,16 @@ Acerto: nas perguntas respondíveis, o primeiro documento deve ser o esperado; n
 
 | pergunta_id | doc_esperado | doc_retornado_1 | score | STATUS | acerto |
 | --- | --- | --- | ---: | --- | --- |
-| P01 | POL-002 | POL-002 | 0.41 | encontrado | sim |
-| P02 | POL-005 | POL-005 | 0.53 | encontrado | sim |
-| P03 | POL-003 | POL-003 | 0.56 | encontrado | sim |
-| P04 | POL-006 | POL-006 | 0.31 | encontrado | sim |
-| P05 | POL-009 | POL-009 | 0.33 | encontrado | sim |
-| P06 | POL-007 | POL-007 | 0.50 | encontrado | sim |
-| P07 | POL-008 | POL-008 | 0.39 | encontrado | sim |
-| P08 | POL-009 | POL-009 | 0.47 | encontrado | sim |
-| P09 | POL-010 | POL-010 | 0.32 | encontrado | sim |
-| P10 | nao_encontrado | POL-003 | 0.27 | nao_encontrado | sim |
+| P01 | POL-002 | POL-002 | 0.45 | encontrado | sim |
+| P02 | POL-005 | POL-005 | 0.45 | encontrado | sim |
+| P03 | POL-003 | POL-003 | 0.67 | encontrado | sim |
+| P04 | POL-006 | POL-006 | 0.42 | encontrado | sim |
+| P05 | POL-009 | POL-009 | 0.30 | encontrado | sim |
+| P06 | POL-007 | POL-007 | 0.48 | encontrado | sim |
+| P07 | POL-008 | POL-008 | 0.34 | encontrado | sim |
+| P08 | POL-009 | POL-009 | 0.48 | encontrado | sim |
+| P09 | POL-010 | POL-010 | 0.42 | encontrado | sim |
+| P10 | nao_encontrado | POL-003 | 0.21 | nao_encontrado | sim |
 
 - Hit@1: 9/9 = 1.00.
 - Hit@3: 9/9 = 1.00.
@@ -125,6 +126,6 @@ P10: STATUS nao_encontrado; acerto.
 
 ## Análise de caso próximo do limiar
 
-1. P04 retornou POL-006 com score 0.308, a 0.018 do limiar 0.29.
-2. A pergunta usa ‘reembolso’, mas o índice considera só o texto da seção, onde aparece ‘reembolsadas’; o título da política contém ‘Reembolso’. Essa diferença pode reduzir o score.
-3. Eu compararia TF-IDF de título + seção + texto com o índice atual, mantendo a resposta extrativa, e mediria de novo P04, P10, Hit@1, Hit@3 e o limiar.
+1. P05 retornou POL-009 com score 0.300, a 0.010 do limiar 0.29.
+2. A pergunta usa ‘tamanho’ e ‘senha’, mas o trecho usa ‘caracteres’ e ‘senhas’; essa diferença de palavras reduz a sobreposição lexical.
+3. Eu compararia o TF-IDF atual com n-gramas de caracteres do scikit-learn, mantendo a resposta extrativa, e mediria P05, P10, Hit@1, Hit@3 e o limiar.

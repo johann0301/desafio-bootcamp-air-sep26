@@ -338,6 +338,7 @@ class IndexacaoTfIdfTest(unittest.TestCase):
         chunks = pd.DataFrame(
             {
                 "status": ["vigente", "revogada", "vigente"],
+                "secao": ["Ausência", "Regra", "Objetivo"],
                 "texto": ["Não há férias.", "Política revogada.", "Trabalho remoto."],
             }
         )
@@ -348,11 +349,17 @@ class IndexacaoTfIdfTest(unittest.TestCase):
         self.assertEqual(matriz.shape[1], len(vetorizador.vocabulary_))
         self.assertIn("não", vetorizador.vocabulary_)
         self.assertIn("férias", vetorizador.vocabulary_)
+        self.assertIn("ausência", vetorizador.vocabulary_)
         self.assertNotIn("Não", vetorizador.vocabulary_)
         self.assertGreater(matriz[1].nnz, 0)
 
     def test_evidencia_informa_forma_vocabulario_e_preprocessamento(self):
-        chunks = pd.DataFrame({"texto": ["Férias anuais.", "Trabalho remoto."]})
+        chunks = pd.DataFrame(
+            {
+                "secao": ["Direito", "Regra"],
+                "texto": ["Férias anuais.", "Trabalho remoto."],
+            }
+        )
         _, matriz = criar_indice(chunks)
 
         evidencia = gerar_evidencia_p2(matriz)
@@ -363,6 +370,7 @@ class IndexacaoTfIdfTest(unittest.TestCase):
         )
         self.assertIn("minúsculas", evidencia)
         self.assertIn("mantive acentos e stopwords", evidencia)
+        self.assertIn("nome da seção e texto do chunk", evidencia)
 
     def test_corpus_real_indexa_todas_as_secoes(self):
         raiz = Path(__file__).resolve().parents[1]
@@ -472,6 +480,21 @@ class RespostaExtrativaTest(unittest.TestCase):
         )
         self.assertNotIn("POL-004", str(resposta))
 
+    def test_pergunta_igual_a_secao_da_faq_recupera_resposta_de_onboarding(self):
+        pergunta = "Quando recebo meus acessos?"
+        if not (self.raiz / "metadados.csv").exists():
+            self.skipTest("Insumos locais não disponíveis")
+
+        resposta = responder(pergunta, raiz=self.raiz)
+
+        self.assertEqual(resposta["status"], "encontrado")
+        self.assertEqual(
+            resposta["resposta"],
+            "Em até 2 dias úteis após a admissão. Veja a POL-001.",
+        )
+        self.assertIn("FAQ-001", resposta["fonte"])
+        self.assertIn("Política de origem: POL-001", resposta["fonte"])
+
     def test_p10_se_abstem_e_mantem_score(self):
         pergunta = self.pergunta_real("P10")
         score_busca = buscar(pergunta, k=1, raiz=self.raiz)[0]["score"]
@@ -557,8 +580,8 @@ class RespostaExtrativaTest(unittest.TestCase):
         evidencia = gerar_evidencia_p4(self.raiz)
 
         self.assertIn("Threshold: 0.29.", evidencia)
-        self.assertIn("P10 sem resposta (0.266)", evidencia)
-        self.assertIn("menor score das perguntas respondíveis (0.308)", evidencia)
+        self.assertIn("P10 sem resposta (0.215)", evidencia)
+        self.assertIn("menor score das perguntas respondíveis (0.300)", evidencia)
         self.assertIn("## P02", evidencia)
         self.assertIn("## P10", evidencia)
         self.assertEqual(evidencia.count("PERGUNTA:"), 2)
@@ -645,7 +668,7 @@ class AvaliacaoComGabaritoTest(unittest.TestCase):
         self.assertIn("P10: STATUS nao_encontrado; acerto.", evidencia)
         self.assertGreater(len(linhas_analise), 0)
         self.assertLessEqual(len(linhas_analise), 5)
-        self.assertIn("P04 retornou POL-006", evidencia)
+        self.assertIn("P05 retornou POL-009", evidencia)
         self.assertIn(evidencia, (self.raiz / "saidas.md").read_text(encoding="utf-8"))
 
     def test_p10_com_status_errado_e_reportada_como_erro(self):

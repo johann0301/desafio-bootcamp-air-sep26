@@ -8,7 +8,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 
-# P10 marcou 0,266; a menor pergunta respondível marcou 0,308.
+# P10 marcou 0,215; a menor pergunta respondível marcou 0,300.
 LIMIAR_SIMILARIDADE = 0.29
 RESPOSTA_NAO_ENCONTRADA = (
     "Não encontrei essa informação nas políticas vigentes. "
@@ -77,7 +77,9 @@ def criar_chunks(documentos: pd.DataFrame) -> pd.DataFrame:
 
 def criar_indice(chunks: pd.DataFrame):
     vetorizador = TfidfVectorizer(lowercase=True)
-    matriz_chunks = vetorizador.fit_transform(chunks["texto"])
+    # O título da seção ajuda a recuperar perguntas que a FAQ não repete no corpo.
+    textos_indexados = chunks["secao"] + " " + chunks["texto"]
+    matriz_chunks = vetorizador.fit_transform(textos_indexados)
     return vetorizador, matriz_chunks
 
 
@@ -164,6 +166,8 @@ def gerar_evidencia_p2(matriz_chunks) -> str:
         "# Parte 2 — Indexação com TF-IDF\n\n"
         f"- Forma da matriz: ({linhas}, {colunas}).\n"
         f"- Tamanho do vocabulário: {colunas}.\n"
+        "- Campos indexados: nome da seção e texto do chunk, para recuperar "
+        "perguntas presentes no título da seção.\n"
         "- Pré-processamento: converti para minúsculas e mantive acentos e "
         "stopwords para preservar palavras relevantes e negações em português.\n"
     )
@@ -474,26 +478,26 @@ def gerar_evidencia_p5(raiz: Path) -> str:
         resultado = "acerto" if linha.status == "nao_encontrado" else "erro"
         linhas.append(f"{linha.pergunta_id}: STATUS {linha.status}; {resultado}.")
 
-    caso_p04 = avaliacoes.loc[avaliacoes["pergunta_id"] == "P04"]
-    if caso_p04.empty:
-        linhas.append("Inconsistência nos insumos: P04 ausente para a análise.")
+    caso_p05 = avaliacoes.loc[avaliacoes["pergunta_id"] == "P05"]
+    if caso_p05.empty:
+        linhas.append("Inconsistência nos insumos: P05 ausente para a análise.")
     else:
-        caso = caso_p04.iloc[0]
+        caso = caso_p05.iloc[0]
         distancia = abs(caso["score"] - LIMIAR_SIMILARIDADE)
         linhas.extend(
             [
                 "",
                 "## Análise de caso próximo do limiar",
                 "",
-                f"1. P04 retornou {caso['doc_retornado_1']} com score "
+                f"1. P05 retornou {caso['doc_retornado_1']} com score "
                 f"{caso['score']:.3f}, a {distancia:.3f} do limiar "
                 f"{LIMIAR_SIMILARIDADE:.2f}.",
-                "2. A pergunta usa ‘reembolso’, mas o índice considera só o "
-                "texto da seção, onde aparece ‘reembolsadas’; o título "
-                "da política contém ‘Reembolso’. Essa diferença pode reduzir o score.",
-                "3. Eu compararia TF-IDF de título + seção + texto com o "
-                "índice atual, mantendo a resposta extrativa, e mediria de novo "
-                "P04, P10, Hit@1, Hit@3 e o limiar.",
+                "2. A pergunta usa ‘tamanho’ e ‘senha’, mas o trecho usa "
+                "‘caracteres’ e ‘senhas’; essa diferença de palavras reduz "
+                "a sobreposição lexical.",
+                "3. Eu compararia o TF-IDF atual com n-gramas de caracteres "
+                "do scikit-learn, mantendo a resposta extrativa, e mediria P05, "
+                "P10, Hit@1, Hit@3 e o limiar.",
             ]
         )
     return "\n".join(linhas) + "\n"
