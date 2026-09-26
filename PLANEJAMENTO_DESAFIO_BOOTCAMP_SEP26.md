@@ -164,7 +164,7 @@ Esta seção transforma as regras das seções anteriores em uma sequência de t
 | Arquivo | Função no projeto | Estado |
 | --- | --- | --- |
 | assistente.py | Lê os insumos, cria chunks e índice, executa buscar e gera as evidências. Já inclui responder e receberá a avaliação. | P0–P3 implementadas; P4 em andamento; P5 pendente. |
-| saidas.md | Evidência textual obrigatória, produzida pela execução e organizada na ordem das Partes. | P0–P3 presentes; P4–P5 pendentes. |
+| saidas.md | Evidência textual obrigatória, produzida pela execução e organizada na ordem das Partes. | P0–P4 presentes; P5 pendente. |
 | tests/test_assistente.py | Verifica leitura, chunking, indexação, busca e casos simulados de inconsistência. | 13 testes; ampliar ao concluir P4 e P5. |
 | requirements.txt | Declara as dependências diretas da implementação obrigatória. | pandas e scikit-learn; NumPy não precisa ser acrescentado para a solução atual. |
 | PLANEJAMENTO_DESAFIO_BOOTCAMP_SEP26.md | Regras, decisões, esclarecimentos e este roadmap. | Atualizar o estado sem confundi-lo com a entrega exigida. |
@@ -223,7 +223,7 @@ O corpus, os dois CSVs, o ZIP original e o PDF são insumos de desenvolvimento e
 2. Inspecionar os melhores scores das dez perguntas antes de fixar o threshold. No diagnóstico atual, P10 teve cerca de 0.266 e o menor score entre as nove perguntas respondíveis foi cerca de 0.308. O limiar escolhido para a implementação atual é **0.29**: fica entre a P10 (cerca de 0.266) e a menor pontuação respondível (cerca de 0.308). Se o índice ou o pré-processamento mudar, recalcular. O teste do PDF é estrito: score menor que o threshold indica nao_encontrado; score igual é encontrado.
 3. Montar a saída acessível em texto puro com os cinco rótulos e sem campos adicionais. Para resposta encontrada, FONTE usa doc_id, título e Seção: nome da seção. Para ausência de resposta, FONTE é nenhuma, STATUS é nao_encontrado, SCORE ainda mostra o valor calculado e RESPOSTA usa literalmente: “Não encontrei essa informação nas políticas vigentes. Procure a área de Pessoas e Cultura.”
 4. [Concluído] Se a FAQ liderar uma busca usada como resposta, manter a resposta extrativa e apontar também a política vigente de origem na citação, como orienta o README dos insumos. O código lê o identificador indicado em "Veja a ..." e confere o status no CSV; se a origem não estiver vigente ou faltar, abstém-se. Preservar os mesmos cinco campos. Nunca citar uma política revogada.
-5. Acrescentar à Parte 4 de saidas.md o threshold escolhido, justificativa de uma ou duas frases baseada nos scores e as saídas completas de P02 e P10.
+5. [Concluído] Acrescentar à Parte 4 de saidas.md o threshold escolhido, justificativa de uma ou duas frases baseada nos scores e as saídas completas de P02 e P10.
 6. Ao fechar a P4, testar uma resposta encontrada, a P10 não encontrada, o caso de igualdade com o threshold, a cópia exata do chunk, a fonte, os cinco campos e a ausência de documentos revogados. Executar o programa com o corpus real e verificar a saída gerada antes do commit de testes.
 
 **Critério de conclusão:** P02 responde com o texto vigente da POL-005 e fonte correta; P10 não usa nenhum trecho como resposta e usa a mensagem padrão; a saída permanece acessível e extrativa.

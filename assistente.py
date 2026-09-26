@@ -284,6 +284,56 @@ def gerar_evidencia_p3(raiz: Path) -> str:
     return "\n".join(linhas).rstrip() + "\n"
 
 
+def gerar_evidencia_p4(raiz: Path) -> str:
+    linhas = ["# Parte 4 — Resposta extrativa e regra de não encontrado", ""]
+    caminho_gabarito = raiz / "perguntas_gabarito.csv"
+    if not caminho_gabarito.exists():
+        linhas.append("Inconsistência nos insumos: perguntas_gabarito.csv ausente.")
+        return "\n".join(linhas) + "\n"
+
+    perguntas = pd.read_csv(caminho_gabarito)
+    respostas = {
+        linha.pergunta_id: responder(linha.pergunta, raiz=raiz)
+        for linha in perguntas.itertuples(index=False)
+    }
+    respondiveis = perguntas.loc[
+        perguntas["doc_esperado"] != "nao_encontrado", "pergunta_id"
+    ]
+    if "P10" in respostas and not respondiveis.empty:
+        menor_score = min(
+            respostas[pergunta_id]["score"] for pergunta_id in respondiveis
+        )
+        linhas.append(
+            f"Threshold: {LIMIAR_SIMILARIDADE:.2f}. Escolhi esse valor entre "
+            f"o score da P10 sem resposta ({respostas['P10']['score']:.3f}) "
+            f"e o menor score das perguntas respondíveis ({menor_score:.3f})."
+        )
+        linhas.append("")
+    else:
+        linhas.append(
+            "Inconsistência nos insumos: falta P10 ou pergunta respondível "
+            "para justificar o threshold."
+        )
+        linhas.append("")
+
+    for pergunta_id in ("P02", "P10"):
+        if pergunta_id not in respostas:
+            linhas.append(f"Inconsistência nos insumos: {pergunta_id} ausente no gabarito.")
+            linhas.append("")
+            continue
+        linhas.extend(
+            [
+                f"## {pergunta_id}",
+                "",
+                "```text",
+                formatar_resposta(respostas[pergunta_id]),
+                "```",
+                "",
+            ]
+        )
+    return "\n".join(linhas).rstrip() + "\n"
+
+
 def main(raiz: Path | None = None) -> None:
     raiz = Path(raiz) if raiz is not None else Path(__file__).resolve().parent
     documentos, chunks, vetorizador, matriz_chunks = preparar_dados(raiz)
@@ -292,6 +342,7 @@ def main(raiz: Path | None = None) -> None:
         gerar_evidencia_p1(chunks),
         gerar_evidencia_p2(matriz_chunks),
         gerar_evidencia_p3(raiz),
+        gerar_evidencia_p4(raiz),
     ]
     (raiz / "saidas.md").write_text("\n".join(partes), encoding="utf-8")
 

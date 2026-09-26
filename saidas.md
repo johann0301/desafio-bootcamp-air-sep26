@@ -70,3 +70,27 @@ P10: Qual é a política de estacionamento da empresa?
 1. doc_id: POL-003 | seção: Auxílio para trabalho remoto | score: 0.27
 2. doc_id: POL-008 | seção: Aviso | score: 0.21
 3. doc_id: POL-001 | seção: Objetivo | score: 0.18
+
+# Parte 4 — Resposta extrativa e regra de não encontrado
+
+Threshold: 0.29. Escolhi esse valor entre o score da P10 sem resposta (0.266) e o menor score das perguntas respondíveis (0.308).
+
+## P02
+
+```text
+PERGUNTA: Quantos dias por semana posso trabalhar de forma remota?
+RESPOSTA: O colaborador pode trabalhar de forma remota em até 3 dias por semana. Os dias presenciais obrigatórios são terça-feira e quinta-feira.
+FONTE: POL-005 | Política de Trabalho Híbrido (versão 2) | Seção: Regra de trabalho remoto
+SCORE: 0.53
+STATUS: encontrado
+```
+
+## P10
+
+```text
+PERGUNTA: Qual é a política de estacionamento da empresa?
+RESPOSTA: Não encontrei essa informação nas políticas vigentes. Procure a área de Pessoas e Cultura.
+FONTE: nenhuma
+SCORE: 0.27
+STATUS: nao_encontrado
+```
