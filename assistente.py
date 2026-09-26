@@ -354,6 +354,31 @@ def avaliar_perguntas(raiz: Path) -> pd.DataFrame:
     return pd.DataFrame(avaliacoes)
 
 
+def calcular_metricas(avaliacoes: pd.DataFrame) -> dict:
+    respondiveis = avaliacoes.loc[
+        avaliacoes["doc_esperado"] != "nao_encontrado"
+    ]
+    total = len(respondiveis)
+    if total == 0:
+        raise ValueError("O gabarito não contém perguntas respondíveis.")
+
+    acertos_1 = sum(
+        linha.doc_retornado_1 == linha.doc_esperado
+        for linha in respondiveis.itertuples(index=False)
+    )
+    acertos_3 = sum(
+        linha.doc_esperado in linha.doc_ids_top3
+        for linha in respondiveis.itertuples(index=False)
+    )
+    return {
+        "total_respondiveis": total,
+        "acertos_1": acertos_1,
+        "acertos_3": acertos_3,
+        "hit_1": acertos_1 / total,
+        "hit_3": acertos_3 / total,
+    }
+
+
 def main(raiz: Path | None = None) -> None:
     raiz = Path(raiz) if raiz is not None else Path(__file__).resolve().parent
     documentos, chunks, vetorizador, matriz_chunks = preparar_dados(raiz)
