@@ -40,9 +40,9 @@ python -m pip install -r requirements-stretch.txt
 python comparar_bm25.py
 ```
 
-Na .venv atual, que foi criada sem pip, instale o opcional com `uv pip install --python .venv/bin/python -r requirements-stretch.txt`.
+A `.venv` atual já tem `rank_bm25`. Se precisar reinstalar o opcional nela, use `uv pip install --python .venv/bin/python -r requirements-stretch.txt`, pois essa `.venv` foi criada sem `pip`.
 
-Esse segundo script regenera as Partes 0–5 e acrescenta ao fim de `saidas.md` a comparação TF-IDF × BM25. As duas buscas usam seção + texto, minúsculas sem acentos e o mesmo filtro de vigência. Os scores dos métodos têm escalas diferentes; o limiar da resposta obrigatória vale somente para a busca TF-IDF.
+Esse segundo script regenera as Partes 0–5 e acrescenta ao fim de `saidas.md` a comparação TF-IDF × BM25. Rode-o por último antes de preparar a entrega, pois `python assistente.py` sem pergunta reescreve `saidas.md` apenas com as Partes 0–5. As duas buscas usam seção + texto, minúsculas sem acentos e o mesmo filtro de vigência. Os scores dos métodos têm escalas diferentes; o limiar da resposta obrigatória vale somente para a busca TF-IDF.
 
 ## Testar
 
