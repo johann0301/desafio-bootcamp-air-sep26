@@ -271,14 +271,37 @@ def formatar_resposta(resultado: dict) -> str:
     )
 
 
+def carregar_perguntas(
+    raiz: Path, colunas_obrigatorias: tuple[str, ...]
+) -> pd.DataFrame:
+    caminho = raiz / "perguntas_gabarito.csv"
+    if not caminho.exists():
+        raise ValueError("perguntas_gabarito.csv ausente.")
+    try:
+        perguntas = pd.read_csv(caminho)
+    except (OSError, UnicodeError, ValueError) as erro:
+        raise ValueError(f"perguntas_gabarito.csv inválido: {erro}") from erro
+
+    faltantes = sorted(set(colunas_obrigatorias) - set(perguntas.columns))
+    if faltantes:
+        raise ValueError(
+            "perguntas_gabarito.csv sem colunas obrigatórias: "
+            + ", ".join(faltantes)
+        )
+    if perguntas.empty:
+        raise ValueError("perguntas_gabarito.csv sem perguntas.")
+    if perguntas[list(colunas_obrigatorias)].isna().any().any():
+        raise ValueError("perguntas_gabarito.csv contém campos obrigatórios vazios.")
+    return perguntas
+
+
 def gerar_evidencia_p3(raiz: Path) -> str:
     linhas = ["# Parte 3 — Recuperação top-K e vigência", ""]
-    caminho_gabarito = raiz / "perguntas_gabarito.csv"
-    if not caminho_gabarito.exists():
-        linhas.append("Inconsistência nos insumos: perguntas_gabarito.csv ausente.")
+    try:
+        perguntas = carregar_perguntas(raiz, ("pergunta_id", "pergunta"))
+    except ValueError as erro:
+        linhas.append(f"Inconsistência nos insumos: {erro}")
         return "\n".join(linhas) + "\n"
-
-    perguntas = pd.read_csv(caminho_gabarito)
     for pergunta_id in ("P01", "P02", "P10"):
         correspondencias = perguntas.loc[
             perguntas["pergunta_id"] == pergunta_id, "pergunta"
@@ -300,12 +323,13 @@ def gerar_evidencia_p3(raiz: Path) -> str:
 
 def gerar_evidencia_p4(raiz: Path) -> str:
     linhas = ["# Parte 4 — Resposta extrativa e regra de não encontrado", ""]
-    caminho_gabarito = raiz / "perguntas_gabarito.csv"
-    if not caminho_gabarito.exists():
-        linhas.append("Inconsistência nos insumos: perguntas_gabarito.csv ausente.")
+    try:
+        perguntas = carregar_perguntas(
+            raiz, ("pergunta_id", "pergunta", "doc_esperado")
+        )
+    except ValueError as erro:
+        linhas.append(f"Inconsistência nos insumos: {erro}")
         return "\n".join(linhas) + "\n"
-
-    perguntas = pd.read_csv(caminho_gabarito)
     respostas = {
         linha.pergunta_id: responder(linha.pergunta, raiz=raiz)
         for linha in perguntas.itertuples(index=False)
@@ -348,8 +372,13 @@ def gerar_evidencia_p4(raiz: Path) -> str:
     return "\n".join(linhas).rstrip() + "\n"
 
 
-def avaliar_perguntas(raiz: Path) -> pd.DataFrame:
-    perguntas = pd.read_csv(raiz / "perguntas_gabarito.csv")
+def avaliar_perguntas(
+    raiz: Path, perguntas: pd.DataFrame | None = None
+) -> pd.DataFrame:
+    if perguntas is None:
+        perguntas = carregar_perguntas(
+            raiz, ("pergunta_id", "pergunta", "doc_esperado")
+        )
     avaliacoes = []
     for linha in perguntas.itertuples(index=False):
         resultados = buscar(linha.pergunta, k=3, raiz=raiz)
@@ -395,11 +424,15 @@ def calcular_metricas(avaliacoes: pd.DataFrame) -> dict:
 
 def gerar_evidencia_p5(raiz: Path) -> str:
     linhas = ["# Parte 5 — Avaliação com o gabarito", ""]
-    if not (raiz / "perguntas_gabarito.csv").exists():
-        linhas.append("Inconsistência nos insumos: perguntas_gabarito.csv ausente.")
+    try:
+        perguntas = carregar_perguntas(
+            raiz, ("pergunta_id", "pergunta", "doc_esperado")
+        )
+    except ValueError as erro:
+        linhas.append(f"Inconsistência nos insumos: {erro}")
         return "\n".join(linhas) + "\n"
 
-    avaliacoes = avaliar_perguntas(raiz)
+    avaliacoes = avaliar_perguntas(raiz, perguntas=perguntas)
     linhas.append(
         "Acerto: nas perguntas respondíveis, o primeiro documento deve ser o esperado; "
         "na pergunta sem resposta, STATUS deve ser nao_encontrado."

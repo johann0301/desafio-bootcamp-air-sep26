@@ -198,6 +198,35 @@ class InsumosInconsistentesTest(unittest.TestCase):
             self.assertNotIn("# Parte 1", saida)
 
 
+    def test_csv_de_perguntas_invalido_preserva_partes_anteriores(self):
+        with tempfile.TemporaryDirectory() as pasta_temporaria:
+            raiz = Path(pasta_temporaria)
+            corpus = raiz / "corpus"
+            corpus.mkdir()
+            (corpus / "politica.md").write_text(
+                "# Política atual\n## Regra\nTexto vigente.\n", encoding="utf-8"
+            )
+            (raiz / "metadados.csv").write_text(
+                "doc_id,titulo,status,arquivo\n"
+                "POL-001,Política atual,vigente,politica.md\n",
+                encoding="utf-8",
+            )
+            (raiz / "perguntas_gabarito.csv").write_text(
+                "pergunta_id,pergunta\nP01,Qual é a regra?\n", encoding="utf-8"
+            )
+
+            main(raiz)
+
+            saida = (raiz / "saidas.md").read_text(encoding="utf-8")
+            self.assertIn("# Parte 0", saida)
+            self.assertIn("# Parte 1", saida)
+            self.assertIn("# Parte 2", saida)
+            self.assertIn("P01: Qual é a regra?", saida)
+            self.assertEqual(saida.count("perguntas_gabarito.csv sem colunas obrigatórias"), 2)
+            self.assertIn("doc_esperado", saida)
+            self.assertNotIn("Hit@1:", saida)
+
+
 class ChunkingPorSecaoTest(unittest.TestCase):
     def test_divide_secoes_sem_incluir_cabecalho_e_preserva_metadados(self):
         documentos = pd.DataFrame(
@@ -643,7 +672,10 @@ class AvaliacaoComGabaritoTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as pasta_temporaria:
             raiz = Path(pasta_temporaria)
             (raiz / "perguntas_gabarito.csv").write_text(
-                "pergunta_id,pergunta,doc_esperado\n", encoding="utf-8"
+                "pergunta_id,pergunta,doc_esperado\n"
+                "P04,Qual é o prazo?,POL-006\n"
+                "P10,Qual é a regra?,nao_encontrado\n",
+                encoding="utf-8",
             )
             with patch("assistente.avaliar_perguntas", return_value=avaliacoes):
                 evidencia = gerar_evidencia_p5(raiz)
