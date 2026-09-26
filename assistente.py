@@ -188,27 +188,58 @@ def buscar(pergunta: str, k: int = 3, *, raiz: Path | None = None) -> list[dict]
     return resultados
 
 
+def resposta_nao_encontrada(pergunta: str, score: float) -> dict:
+    return {
+        "pergunta": pergunta,
+        "resposta": RESPOSTA_NAO_ENCONTRADA,
+        "fonte": "nenhuma",
+        "score": score,
+        "status": "nao_encontrado",
+    }
+
+
+def montar_fonte(chunk: dict, raiz: Path | None = None) -> str | None:
+    fonte = (
+        f"{chunk['doc_id']} | {chunk['titulo']} | "
+        f"Seção: {chunk['secao']}"
+    )
+    # A FAQ indica a política de origem no próprio texto da seção.
+    referencia = re.search(r"\bVeja a ([\w-]+)\b", chunk["texto"])
+    if referencia is None:
+        return fonte
+
+    raiz = Path(raiz) if raiz is not None else Path(__file__).resolve().parent
+    documentos, _, _, _ = preparar_dados(raiz)
+    origem = documentos.loc[
+        (documentos["doc_id"] == referencia.group(1))
+        & (documentos["status"] == "vigente")
+    ]
+    if origem.empty:
+        return None
+
+    politica = origem.iloc[0]
+    return (
+        f"{fonte} | Política de origem: "
+        f"{politica['doc_id']} | {politica['titulo']}"
+    )
+
+
 def responder(pergunta: str, *, raiz: Path | None = None) -> dict:
     resultados = buscar(pergunta, k=1, raiz=raiz)
     melhor = resultados[0] if resultados else None
     score = melhor["score"] if melhor else 0.0
 
     if score < LIMIAR_SIMILARIDADE:
-        return {
-            "pergunta": pergunta,
-            "resposta": RESPOSTA_NAO_ENCONTRADA,
-            "fonte": "nenhuma",
-            "score": score,
-            "status": "nao_encontrado",
-        }
+        return resposta_nao_encontrada(pergunta, score)
+
+    fonte = montar_fonte(melhor, raiz=raiz)
+    if fonte is None:
+        return resposta_nao_encontrada(pergunta, score)
 
     return {
         "pergunta": pergunta,
         "resposta": melhor["texto"],
-        "fonte": (
-            f"{melhor['doc_id']} | {melhor['titulo']} | "
-            f"Seção: {melhor['secao']}"
-        ),
+        "fonte": fonte,
         "score": score,
         "status": "encontrado",
     }
