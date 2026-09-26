@@ -1,10 +1,15 @@
+import subprocess
+import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 import pandas as pd
 
 from assistente import (
+    LIMIAR_SIMILARIDADE,
+    RESPOSTA_NAO_ENCONTRADA,
     buscar,
     carregar_documentos,
     criar_chunks,
@@ -13,7 +18,9 @@ from assistente import (
     gerar_evidencia_p1,
     gerar_evidencia_p2,
     gerar_evidencia_p3,
+    gerar_evidencia_p4,
     main,
+    responder,
     resumir_documentos,
 )
 
@@ -367,6 +374,130 @@ class RecuperacaoTopKTest(unittest.TestCase):
         for linha in evidencia.splitlines():
             if "doc_id:" in linha:
                 self.assertRegex(linha, r"score: \d+\.\d{2}$")
+
+
+class RespostaExtrativaTest(unittest.TestCase):
+    def setUp(self):
+        self.raiz = Path(__file__).resolve().parents[1]
+
+    def pergunta_real(self, pergunta_id):
+        caminho = self.raiz / "perguntas_gabarito.csv"
+        if not caminho.exists():
+            self.skipTest("Insumos locais não disponíveis")
+        perguntas = pd.read_csv(caminho)
+        return perguntas.loc[
+            perguntas["pergunta_id"] == pergunta_id, "pergunta"
+        ].iloc[0]
+
+    def test_p02_copia_chunk_vigente_e_cita_fonte(self):
+        pergunta = self.pergunta_real("P02")
+        melhor = buscar(pergunta, k=1, raiz=self.raiz)[0]
+
+        resposta = responder(pergunta, raiz=self.raiz)
+
+        self.assertEqual(resposta["status"], "encontrado")
+        self.assertEqual(resposta["resposta"], melhor["texto"])
+        self.assertEqual(resposta["score"], melhor["score"])
+        self.assertEqual(
+            resposta["fonte"],
+            "POL-005 | Política de Trabalho Híbrido (versão 2) "
+            "| Seção: Regra de trabalho remoto",
+        )
+        self.assertNotIn("POL-004", str(resposta))
+
+    def test_p10_se_abstem_e_mantem_score(self):
+        pergunta = self.pergunta_real("P10")
+        score_busca = buscar(pergunta, k=1, raiz=self.raiz)[0]["score"]
+
+        resposta = responder(pergunta, raiz=self.raiz)
+
+        self.assertEqual(resposta["status"], "nao_encontrado")
+        self.assertEqual(resposta["resposta"], RESPOSTA_NAO_ENCONTRADA)
+        self.assertEqual(resposta["fonte"], "nenhuma")
+        self.assertEqual(resposta["score"], score_busca)
+
+    def test_limiar_usa_comparacao_estrita(self):
+        chunk = {
+            "doc_id": "POL-TESTE",
+            "titulo": "Política atual",
+            "secao": "Regra",
+            "status": "vigente",
+            "texto": "Texto integral da regra.",
+            "score": LIMIAR_SIMILARIDADE,
+        }
+        with patch("assistente.buscar", return_value=[chunk]):
+            no_limiar = responder("Pergunta")
+        self.assertEqual(no_limiar["status"], "encontrado")
+        self.assertEqual(no_limiar["resposta"], chunk["texto"])
+
+        chunk["score"] = LIMIAR_SIMILARIDADE - 0.001
+        with patch("assistente.buscar", return_value=[chunk]):
+            abaixo = responder("Pergunta")
+        self.assertEqual(abaixo["status"], "nao_encontrado")
+        self.assertEqual(abaixo["fonte"], "nenhuma")
+
+        with patch("assistente.buscar", return_value=[]):
+            sem_resultados = responder("Pergunta")
+        self.assertEqual(sem_resultados["status"], "nao_encontrado")
+        self.assertEqual(sem_resultados["score"], 0.0)
+
+    def test_faq_cita_origem_vigente_e_recusa_origem_revogada(self):
+        if not (self.raiz / "metadados.csv").exists():
+            self.skipTest("Insumos locais não disponíveis")
+
+        resposta = responder(
+            "O buddy é indicado pelo gestor direto na primeira semana",
+            raiz=self.raiz,
+        )
+        self.assertEqual(resposta["status"], "encontrado")
+        self.assertIn("FAQ-001", resposta["fonte"])
+        self.assertIn("Política de origem: POL-001", resposta["fonte"])
+
+        faq_revogada = {
+            "doc_id": "FAQ-001",
+            "titulo": "Perguntas Frequentes",
+            "secao": "Regra",
+            "texto": "Regra antiga. Veja a POL-004.",
+            "score": 0.9,
+        }
+        with patch("assistente.buscar", return_value=[faq_revogada]):
+            recusada = responder("Regra antiga?", raiz=self.raiz)
+        self.assertEqual(recusada["status"], "nao_encontrado")
+        self.assertEqual(recusada["fonte"], "nenhuma")
+        self.assertNotIn("POL-004", recusada["resposta"])
+
+    def test_cli_imprime_apenas_os_cinco_campos(self):
+        pergunta = self.pergunta_real("P10")
+        processo = subprocess.run(
+            [sys.executable, str(self.raiz / "assistente.py"), pergunta],
+            cwd=self.raiz,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        linhas = processo.stdout.strip().splitlines()
+        self.assertEqual(processo.stderr, "")
+        self.assertEqual(
+            [linha.split(":", 1)[0] for linha in linhas],
+            ["PERGUNTA", "RESPOSTA", "FONTE", "SCORE", "STATUS"],
+        )
+        self.assertEqual(linhas[2], "FONTE: nenhuma")
+        self.assertRegex(linhas[3], r"^SCORE: \d+\.\d{2}$")
+        self.assertEqual(linhas[4], "STATUS: nao_encontrado")
+
+    def test_evidencia_p4_registra_limiar_p02_e_p10(self):
+        self.pergunta_real("P02")
+        evidencia = gerar_evidencia_p4(self.raiz)
+
+        self.assertIn("Threshold: 0.29.", evidencia)
+        self.assertIn("P10 sem resposta (0.266)", evidencia)
+        self.assertIn("menor score das perguntas respondíveis (0.308)", evidencia)
+        self.assertIn("## P02", evidencia)
+        self.assertIn("## P10", evidencia)
+        self.assertEqual(evidencia.count("PERGUNTA:"), 2)
+        self.assertIn("STATUS: encontrado", evidencia)
+        self.assertIn("STATUS: nao_encontrado", evidencia)
+        self.assertNotIn("POL-004", evidencia)
 
 
 if __name__ == "__main__":

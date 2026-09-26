@@ -1,6 +1,6 @@
 # Planejamento — Assistente de perguntas e respostas sobre políticas internas
 
-Documento de apoio para construir e conferir a entrega individual do Desafio Bootcamp AI/R Fellowship SEP26. Fontes: `[AIR] [01 Fellowship] Desafio Bootcamp SEP26 (1).pdf`, `insumos_Desafio_Bootcamp_SEP26 (1).zip` e os esclarecimentos compartilhados pelo participante. Este planejamento não substitui o código nem as evidências produzidas por sua execução. **Estado em 26/09/2026: P0–P3 concluídas; P4 em andamento; P5, reflexão e ZIP pendentes. O roadmap operacional está na seção 8.**
+Documento de apoio para construir e conferir a entrega individual do Desafio Bootcamp AI/R Fellowship SEP26. Fontes: `[AIR] [01 Fellowship] Desafio Bootcamp SEP26 (1).pdf`, `insumos_Desafio_Bootcamp_SEP26 (1).zip` e os esclarecimentos compartilhados pelo participante. Este planejamento não substitui o código nem as evidências produzidas por sua execução. **Estado em 26/09/2026: P0–P4 concluídas; P5, reflexão e ZIP pendentes. O roadmap operacional está na seção 8.**
 
 ## 1. Objetivo e escopo
 
@@ -142,9 +142,9 @@ O enunciado estima **8 a 10 horas**. Uma sequência prática é: P0–P1 e confe
 - [ ] `reflexao.md` tem 150–300 palavras e responde às três perguntas. O participante revisou e entende o código e escreveu a reflexão com sua própria voz.
 - [ ] ZIP tem o nome exigido e não contém corpus ou CSV originais.
 
-## 8. Roadmap operacional detalhado — estado verificado em 25/09/2026
+## 8. Roadmap operacional detalhado — estado verificado em 26/09/2026
 
-Esta seção transforma as regras das seções anteriores em uma sequência de trabalho. O estado abaixo foi conferido no repositório em 25/09/2026; atualizar os marcadores após cada Parte. As mensagens da reunião e do tira-dúvidas estão identificadas na seção 1. O PDF é a referência para os requisitos de entrega, e o README dos insumos explica as armadilhas do corpus.
+Esta seção transforma as regras das seções anteriores em uma sequência de trabalho. O estado abaixo foi conferido no repositório em 26/09/2026; atualizar os marcadores após cada Parte. As mensagens da reunião e do tira-dúvidas estão identificadas na seção 1. O PDF é a referência para os requisitos de entrega, e o README dos insumos explica as armadilhas do corpus.
 
 ### 8.1 Como vamos trabalhar e comprovar cada passo
 
@@ -155,7 +155,7 @@ Esta seção transforma as regras das seções anteriores em uma sequência de t
 5. Preservar a autoria real: comandos de commit executados pelo assistente não equivalem a digitação manual pelo participante. O participante deve revisar, compreender e assumir as decisões do código e redigir sua reflexão. Não apresentar commits como assinados criptograficamente nem como digitados manualmente se não foram.
 6. Não alterar os 12 Markdown, metadados.csv nem perguntas_gabarito.csv. No desenvolvimento, esses arquivos ficam disponíveis localmente; no ZIP final, os originais não entram.
 
-**Base verificada nesta data:** Python 3.12.14 local (atende ao mínimo 3.10), pandas e scikit-learn em requirements.txt, 12 Markdown, 11 documentos vigentes e um revogado, 46 chunks, matriz TF-IDF de forma (46, 350), 13 testes passando, saída reproduzível e árvore Git limpa. O código e as evidências atuais cobrem P0–P3. A execução local não depende de conta, chave de API ou serviço externo.
+**Base verificada nesta data:** Python 3.12.14 local (atende ao mínimo 3.10), pandas e scikit-learn em requirements.txt, 12 Markdown, 11 documentos vigentes e um revogado, 46 chunks, matriz TF-IDF de forma (46, 350), 19 testes passando, saída reproduzível e árvore Git limpa. O código e as evidências atuais cobrem P0–P4. A execução local não depende de conta, chave de API ou serviço externo.
 
 **Histórico de desenvolvimento:** o remoto é https://github.com/johann0301/desafio-bootcamp-air-sep26. No último commit conferido, o Git registrava autor e committer como johann2007 e nenhuma assinatura criptográfica. Esses metadados não demonstram quem digitou o código; o participante deve revisar o trabalho feito com apoio da IA.
 
@@ -163,9 +163,9 @@ Esta seção transforma as regras das seções anteriores em uma sequência de t
 
 | Arquivo | Função no projeto | Estado |
 | --- | --- | --- |
-| assistente.py | Lê os insumos, cria chunks e índice, executa buscar e gera as evidências. Já inclui responder e receberá a avaliação. | P0–P3 implementadas; P4 em andamento; P5 pendente. |
+| assistente.py | Lê os insumos, cria chunks e índice, executa buscar e responder e gera as evidências. Receberá a avaliação. | P0–P4 implementadas; P5 pendente. |
 | saidas.md | Evidência textual obrigatória, produzida pela execução e organizada na ordem das Partes. | P0–P4 presentes; P5 pendente. |
-| tests/test_assistente.py | Verifica leitura, chunking, indexação, busca e casos simulados de inconsistência. | 13 testes; ampliar ao concluir P4 e P5. |
+| tests/test_assistente.py | Verifica leitura, chunking, indexação, busca, resposta, fonte, limiar e inconsistências simuladas. | 19 testes passando; ampliar ao concluir P5. |
 | requirements.txt | Declara as dependências diretas da implementação obrigatória. | pandas e scikit-learn; NumPy não precisa ser acrescentado para a solução atual. |
 | PLANEJAMENTO_DESAFIO_BOOTCAMP_SEP26.md | Regras, decisões, esclarecimentos e este roadmap. | Atualizar o estado sem confundi-lo com a entrega exigida. |
 | reflexao.md | Texto pessoal de 150 a 300 palavras solicitado pelo PDF. | Ainda não criado; autoria e revisão do participante. |
@@ -213,7 +213,7 @@ O corpus, os dois CSVs, o ZIP original e o PDF são insumos de desenvolvimento e
 - [ ] Revisar o Markdown de saidas.md como texto e como documento renderizado, mantendo títulos, tabelas e exemplos legíveis para leitores de tela. Nenhuma informação essencial deve depender de cor, imagem ou emoji.
 - [ ] Conferir que nenhuma resposta ou fonte mostrada ao usuário inclui documento revogado. Sua presença nas evidências de P0–P2 continua correta porque o PDF pede o corpus completo.
 
-### 8.8 P4 — Resposta extrativa e abstenção: em andamento
+### 8.8 P4 — Resposta extrativa e abstenção: concluída
 
 **Exigência do PDF, páginas 4 e 7:** implementar responder(pergunta), chamar buscar, copiar integralmente o texto do melhor chunk, citar a fonte, aplicar threshold e imprimir somente PERGUNTA, RESPOSTA, FONTE, SCORE e STATUS, nessa ordem. STATUS aceita apenas encontrado e nao_encontrado.
 
@@ -224,7 +224,7 @@ O corpus, os dois CSVs, o ZIP original e o PDF são insumos de desenvolvimento e
 3. Montar a saída acessível em texto puro com os cinco rótulos e sem campos adicionais. Para resposta encontrada, FONTE usa doc_id, título e Seção: nome da seção. Para ausência de resposta, FONTE é nenhuma, STATUS é nao_encontrado, SCORE ainda mostra o valor calculado e RESPOSTA usa literalmente: “Não encontrei essa informação nas políticas vigentes. Procure a área de Pessoas e Cultura.”
 4. [Concluído] Se a FAQ liderar uma busca usada como resposta, manter a resposta extrativa e apontar também a política vigente de origem na citação, como orienta o README dos insumos. O código lê o identificador indicado em "Veja a ..." e confere o status no CSV; se a origem não estiver vigente ou faltar, abstém-se. Preservar os mesmos cinco campos. Nunca citar uma política revogada.
 5. [Concluído] Acrescentar à Parte 4 de saidas.md o threshold escolhido, justificativa de uma ou duas frases baseada nos scores e as saídas completas de P02 e P10.
-6. Ao fechar a P4, testar uma resposta encontrada, a P10 não encontrada, o caso de igualdade com o threshold, a cópia exata do chunk, a fonte, os cinco campos e a ausência de documentos revogados. Executar o programa com o corpus real e verificar a saída gerada antes do commit de testes.
+6. [Concluído] Ao fechar a P4, testar uma resposta encontrada, a P10 não encontrada, o caso de igualdade com o threshold, a cópia exata do chunk, a fonte, os cinco campos e a ausência de documentos revogados. O programa foi executado com o corpus real e a saída gerada foi conferida antes do commit de testes.
 
 **Critério de conclusão:** P02 responde com o texto vigente da POL-005 e fonte correta; P10 não usa nenhum trecho como resposta e usa a mensagem padrão; a saída permanece acessível e extrativa.
 
@@ -281,7 +281,7 @@ Se uma opção for feita, criar no fim de saidas.md uma seção claramente ident
 - [x] P3 busca top-3 vigente, exclui a POL-004 e registra P01/P02/P10.
 - [x] Comentários curtos nas decisões já implementadas.
 - [ ] Revisão de erros recuperáveis restantes.
-- [ ] P4 responde em texto puro com cinco campos, fonte, trecho integral e abstenção correta para P10.
+- [x] P4 responde em texto puro com cinco campos, fonte, trecho integral e abstenção correta para P10.
 - [ ] P5 avalia dez perguntas, calcula Hit@1/Hit@3 sobre nove casos e analisa um erro.
 - [ ] saidas.md contém P0–P5 em ordem, com evidências reais e legíveis.
 - [ ] Participante revisou o código e escreveu reflexao.md de 150 a 300 palavras.
