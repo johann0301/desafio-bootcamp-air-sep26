@@ -541,7 +541,7 @@ class RespostaExtrativaTest(unittest.TestCase):
         }
         with patch("assistente.buscar", return_value=[chunk]), patch(
             "assistente.sem_suporte_lexical", return_value=False
-        ):
+        ), patch("assistente.preparar_dados", return_value=(None, None, None, None)):
             no_limiar = responder("Pergunta")
         self.assertEqual(no_limiar["status"], "encontrado")
         self.assertEqual(no_limiar["resposta"], chunk["texto"])
@@ -602,6 +602,9 @@ class RespostaExtrativaTest(unittest.TestCase):
         self.assertEqual(linhas[4], "STATUS: nao_encontrado")
 
     def test_consultas_sem_tema_no_corpus_nao_recebem_resposta(self):
+        if not (self.raiz / "metadados.csv").exists():
+            self.skipTest("Insumos locais não disponíveis")
+
         for pergunta in (
             "politica de estacionamento?",
             "qual o valor do estacionamento?",
@@ -615,6 +618,9 @@ class RespostaExtrativaTest(unittest.TestCase):
                     self.assertGreater(resposta["score"], LIMIAR_SIMILARIDADE)
 
     def test_pergunta_sem_acentos_sobre_ferias_encontra_politica(self):
+        if not (self.raiz / "metadados.csv").exists():
+            self.skipTest("Insumos locais não disponíveis")
+
         resposta = responder("ferias?", raiz=self.raiz)
         self.assertEqual(resposta["status"], "encontrado")
         self.assertIn("POL-002", resposta["fonte"])
@@ -623,6 +629,9 @@ class RespostaExtrativaTest(unittest.TestCase):
         self.assertIn("POL-002", informal["fonte"])
 
     def test_cli_interativo_aceita_varias_perguntas(self):
+        if not (self.raiz / "metadados.csv").exists():
+            self.skipTest("Insumos locais não disponíveis")
+
         processo = subprocess.run(
             [sys.executable, str(self.raiz / "assistente.py"), "--interativo"],
             cwd=self.raiz,
