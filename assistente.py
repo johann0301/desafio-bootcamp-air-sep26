@@ -422,6 +422,29 @@ def gerar_evidencia_p5(raiz: Path) -> str:
     for linha in sem_resposta.itertuples(index=False):
         resultado = "acerto" if linha.status == "nao_encontrado" else "erro"
         linhas.append(f"{linha.pergunta_id}: STATUS {linha.status}; {resultado}.")
+
+    caso_p04 = avaliacoes.loc[avaliacoes["pergunta_id"] == "P04"]
+    if caso_p04.empty:
+        linhas.append("Inconsistência nos insumos: P04 ausente para a análise.")
+    else:
+        caso = caso_p04.iloc[0]
+        distancia = abs(caso["score"] - LIMIAR_SIMILARIDADE)
+        linhas.extend(
+            [
+                "",
+                "## Análise de caso próximo do limiar",
+                "",
+                f"1. P04 retornou {caso['doc_retornado_1']} com score "
+                f"{caso['score']:.3f}, a {distancia:.3f} do limiar "
+                f"{LIMIAR_SIMILARIDADE:.2f}.",
+                "2. A pergunta usa ‘reembolso’, mas o índice considera só o "
+                "texto da seção, onde aparece ‘reembolsadas’; o título "
+                "da política contém ‘Reembolso’. Essa diferença pode reduzir o score.",
+                "3. Eu compararia TF-IDF de título + seção + texto com o "
+                "índice atual, mantendo a resposta extrativa, e mediria de novo "
+                "P04, P10, Hit@1, Hit@3 e o limiar.",
+            ]
+        )
     return "\n".join(linhas) + "\n"
 
 

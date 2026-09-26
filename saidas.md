@@ -116,3 +116,9 @@ Hit@1: 9/9 = 1.00.
 Hit@3: 9/9 = 1.00.
 
 P10: STATUS nao_encontrado; acerto.
+
+## Análise de caso próximo do limiar
+
+1. P04 retornou POL-006 com score 0.308, a 0.018 do limiar 0.29.
+2. A pergunta usa ‘reembolso’, mas o índice considera só o texto da seção, onde aparece ‘reembolsadas’; o título da política contém ‘Reembolso’. Essa diferença pode reduzir o score.
+3. Eu compararia TF-IDF de título + seção + texto com o índice atual, mantendo a resposta extrativa, e mediria de novo P04, P10, Hit@1, Hit@3 e o limiar.
