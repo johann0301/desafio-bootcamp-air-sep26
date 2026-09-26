@@ -7,6 +7,14 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 
+# P10 marcou 0,266; a menor pergunta respondível marcou 0,308.
+LIMIAR_SIMILARIDADE = 0.29
+RESPOSTA_NAO_ENCONTRADA = (
+    "Não encontrei essa informação nas políticas vigentes. "
+    "Procure a área de Pessoas e Cultura."
+)
+
+
 def carregar_documentos(raiz: Path) -> pd.DataFrame:
     raiz = Path(raiz)
     documentos = pd.read_csv(raiz / "metadados.csv")
@@ -179,12 +187,20 @@ def buscar(pergunta: str, k: int = 3, *, raiz: Path | None = None) -> list[dict]
     return resultados
 
 
-def responder(pergunta: str, *, raiz: Path | None = None) -> dict | None:
+def responder(pergunta: str, *, raiz: Path | None = None) -> dict:
     resultados = buscar(pergunta, k=1, raiz=raiz)
-    if not resultados:
-        return None
+    melhor = resultados[0] if resultados else None
+    score = melhor["score"] if melhor else 0.0
 
-    melhor = resultados[0]
+    if score < LIMIAR_SIMILARIDADE:
+        return {
+            "pergunta": pergunta,
+            "resposta": RESPOSTA_NAO_ENCONTRADA,
+            "fonte": "nenhuma",
+            "score": score,
+            "status": "nao_encontrado",
+        }
+
     return {
         "pergunta": pergunta,
         "resposta": melhor["texto"],
@@ -192,7 +208,8 @@ def responder(pergunta: str, *, raiz: Path | None = None) -> dict | None:
             f"{melhor['doc_id']} | {melhor['titulo']} | "
             f"Seção: {melhor['secao']}"
         ),
-        "score": melhor["score"],
+        "score": score,
+        "status": "encontrado",
     }
 
 

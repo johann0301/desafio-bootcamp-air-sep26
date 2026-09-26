@@ -1,6 +1,6 @@
 # Planejamento — Assistente de perguntas e respostas sobre políticas internas
 
-Documento de apoio para construir e conferir a entrega individual do Desafio Bootcamp AI/R Fellowship SEP26. Fontes: `[AIR] [01 Fellowship] Desafio Bootcamp SEP26 (1).pdf`, `insumos_Desafio_Bootcamp_SEP26 (1).zip` e os esclarecimentos compartilhados pelo participante. Este planejamento não substitui o código nem as evidências produzidas por sua execução. **Estado em 25/09/2026: P0–P3 concluídas; P4, P5, reflexão e ZIP pendentes. O roadmap operacional está na seção 8.**
+Documento de apoio para construir e conferir a entrega individual do Desafio Bootcamp AI/R Fellowship SEP26. Fontes: `[AIR] [01 Fellowship] Desafio Bootcamp SEP26 (1).pdf`, `insumos_Desafio_Bootcamp_SEP26 (1).zip` e os esclarecimentos compartilhados pelo participante. Este planejamento não substitui o código nem as evidências produzidas por sua execução. **Estado em 26/09/2026: P0–P3 concluídas; P4 em andamento; P5, reflexão e ZIP pendentes. O roadmap operacional está na seção 8.**
 
 ## 1. Objetivo e escopo
 
@@ -163,7 +163,7 @@ Esta seção transforma as regras das seções anteriores em uma sequência de t
 
 | Arquivo | Função no projeto | Estado |
 | --- | --- | --- |
-| assistente.py | Lê os insumos, cria chunks e índice, executa buscar e gera as evidências. Receberá responder e a avaliação. | P0–P3 implementadas; P4–P5 pendentes. |
+| assistente.py | Lê os insumos, cria chunks e índice, executa buscar e gera as evidências. Já inclui responder e receberá a avaliação. | P0–P3 implementadas; P4 em andamento; P5 pendente. |
 | saidas.md | Evidência textual obrigatória, produzida pela execução e organizada na ordem das Partes. | P0–P3 presentes; P4–P5 pendentes. |
 | tests/test_assistente.py | Verifica leitura, chunking, indexação, busca e casos simulados de inconsistência. | 13 testes; ampliar ao concluir P4 e P5. |
 | requirements.txt | Declara as dependências diretas da implementação obrigatória. | pandas e scikit-learn; NumPy não precisa ser acrescentado para a solução atual. |
@@ -207,20 +207,20 @@ O corpus, os dois CSVs, o ZIP original e o PDF são insumos de desenvolvimento e
 
 ### 8.7 Ajustes transversais antes da entrega
 
-- [x] Acrescentar comentários curtos no assistente.py para explicar o recorte por seção, o reaproveitamento do índice e o filtro de vigência. A escolha do threshold receberá comentário quando for implementada na P4.
+- [x] Acrescentar comentários curtos no assistente.py para explicar o recorte por seção, o reaproveitamento do índice e o filtro de vigência. A escolha do threshold está comentada no código da P4.
 - [ ] Revisar erros recuperáveis dos insumos: o arquivo Markdown ausente já é registrado e ignorado; CSV inválido ou nenhum documento legível ainda interrompem a execução. Não criar respostas fictícias para cobrir insumos que não existem.
 - [ ] Se o projeto evoluir para um processo que permanece aberto, invalidar o cache e refazer o índice quando o CSV ou um Markdown mudar. Hoje, uma nova política incluída no CSV entra automaticamente ao executar o script novamente.
 - [ ] Revisar o Markdown de saidas.md como texto e como documento renderizado, mantendo títulos, tabelas e exemplos legíveis para leitores de tela. Nenhuma informação essencial deve depender de cor, imagem ou emoji.
 - [ ] Conferir que nenhuma resposta ou fonte mostrada ao usuário inclui documento revogado. Sua presença nas evidências de P0–P2 continua correta porque o PDF pede o corpus completo.
 
-### 8.8 P4 — Resposta extrativa e abstenção: próxima Parte funcional
+### 8.8 P4 — Resposta extrativa e abstenção: em andamento
 
 **Exigência do PDF, páginas 4 e 7:** implementar responder(pergunta), chamar buscar, copiar integralmente o texto do melhor chunk, citar a fonte, aplicar threshold e imprimir somente PERGUNTA, RESPOSTA, FONTE, SCORE e STATUS, nessa ordem. STATUS aceita apenas encontrado e nao_encontrado.
 
 **Sequência de microcommits proposta:**
 
 1. Criar responder usando buscar e retornando os dados do primeiro resultado. Preservar texto, título, doc_id, nome da seção e score calculado. Não gerar resposta com LLM nem resumir o trecho.
-2. Inspecionar os melhores scores das dez perguntas antes de fixar o threshold. No diagnóstico atual, P10 teve cerca de 0.266 e o menor score entre as nove perguntas respondíveis foi cerca de 0.308. Um valor como 0.28 é candidato, não decisão final: se o índice ou o pré-processamento mudar, recalcular. O teste do PDF é estrito: score menor que o threshold indica nao_encontrado; score igual é encontrado.
+2. Inspecionar os melhores scores das dez perguntas antes de fixar o threshold. No diagnóstico atual, P10 teve cerca de 0.266 e o menor score entre as nove perguntas respondíveis foi cerca de 0.308. O limiar escolhido para a implementação atual é **0.29**: fica entre a P10 (cerca de 0.266) e a menor pontuação respondível (cerca de 0.308). Se o índice ou o pré-processamento mudar, recalcular. O teste do PDF é estrito: score menor que o threshold indica nao_encontrado; score igual é encontrado.
 3. Montar a saída acessível em texto puro com os cinco rótulos e sem campos adicionais. Para resposta encontrada, FONTE usa doc_id, título e Seção: nome da seção. Para ausência de resposta, FONTE é nenhuma, STATUS é nao_encontrado, SCORE ainda mostra o valor calculado e RESPOSTA usa literalmente: “Não encontrei essa informação nas políticas vigentes. Procure a área de Pessoas e Cultura.”
 4. Se a FAQ liderar uma busca usada como resposta, manter a resposta extrativa e apontar também a política vigente de origem na citação, como orienta o README dos insumos. Preservar os mesmos cinco campos. Nunca citar uma política revogada.
 5. Acrescentar à Parte 4 de saidas.md o threshold escolhido, justificativa de uma ou duas frases baseada nos scores e as saídas completas de P02 e P10.
