@@ -40,6 +40,12 @@ def carregar_documentos(raiz: Path) -> pd.DataFrame:
                 f"arquivo Markdown ausente para {doc['doc_id']}: {doc['arquivo']}."
             )
             continue
+        except (OSError, UnicodeError) as erro:
+            avisos.append(
+                f"Markdown ilegível para {doc['doc_id']}: {doc['arquivo']} "
+                f"({type(erro).__name__}: {erro})."
+            )
+            continue
         indices_disponiveis.append(indice)
         textos.append(texto)
 

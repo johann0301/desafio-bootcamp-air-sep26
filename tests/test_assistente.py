@@ -163,6 +163,29 @@ class InsumosInconsistentesTest(unittest.TestCase):
             self.assertIn("Total de chunks: 1.", saida)
             self.assertIn("Forma da matriz: (1,", saida)
 
+    def test_registra_markdown_com_codificacao_invalida_e_continua(self):
+        with tempfile.TemporaryDirectory() as pasta_temporaria:
+            raiz = Path(pasta_temporaria)
+            corpus = raiz / "corpus"
+            corpus.mkdir()
+            (corpus / "politica.md").write_text(
+                "# Política atual\n## Regra\nTexto vigente.\n", encoding="utf-8"
+            )
+            (corpus / "ilegivel.md").write_bytes(b"\xff")
+            (raiz / "metadados.csv").write_text(
+                "doc_id,titulo,status,arquivo\n"
+                "POL-001,Política atual,vigente,politica.md\n"
+                "POL-002,Política antiga,revogada,ilegivel.md\n",
+                encoding="utf-8",
+            )
+
+            main(raiz)
+
+            saida = (raiz / "saidas.md").read_text(encoding="utf-8")
+            self.assertIn("Markdown ilegível para POL-002: ilegivel.md", saida)
+            self.assertIn("| POL-001 | vigente |", saida)
+            self.assertIn("Total de chunks: 1.", saida)
+            self.assertIn("Forma da matriz: (1,", saida)
 
     def test_registra_csv_de_metadados_sem_colunas_obrigatorias(self):
         with tempfile.TemporaryDirectory() as pasta_temporaria:
