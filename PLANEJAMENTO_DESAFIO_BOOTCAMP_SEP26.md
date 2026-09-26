@@ -211,7 +211,9 @@ O corpus, os dois CSVs, o ZIP original e o PDF são insumos de desenvolvimento e
 - [x] Revisar erros recuperáveis dos insumos: Markdown ausente é registrado e ignorado quando restam documentos; metadados inválidos ou nenhum Markdown legível são registrados antes de interromper a execução; gabarito inválido gera aviso nas Partes afetadas. Não criar respostas fictícias para cobrir insumos que não existem.
 - [ ] Se o projeto evoluir para um processo que permanece aberto, invalidar o cache e refazer o índice quando o CSV ou um Markdown mudar. Hoje, uma nova política incluída no CSV entra automaticamente ao executar o script novamente.
 - [x] Revisar o Markdown de saidas.md como texto e como documento renderizado, mantendo títulos, tabelas e exemplos legíveis para leitores de tela. Nenhuma informação essencial deve depender de cor, imagem ou emoji.
-- [ ] Conferir que nenhuma resposta ou fonte mostrada ao usuário inclui documento revogado. Sua presença nas evidências de P0–P2 continua correta porque o PDF pede o corpus completo.
+- [x] Conferir que nenhuma resposta ou fonte mostrada ao usuário inclui documento revogado. Sua presença nas evidências de P0–P2 continua correta porque o PDF pede o corpus completo. Auditoria com as 10 perguntas do gabarito, uma consulta sobre a política antiga e uma consulta que recupera a FAQ: nenhum documento revogado no top-K, em RESPOSTA ou em FONTE. As evidências P3–P5 também não citam a POL-004.
+
+**Limitação observada fora do gabarito:** ao perguntar “Quando recebo meus acessos?”, a busca recuperou uma seção sobre desligamento. Isso não viola a regra de vigência, mas deve entrar na reflexão como exemplo de relevância semântica limitada pelo TF-IDF.
 
 ### 8.8 P4 — Resposta extrativa e abstenção: concluída
 
