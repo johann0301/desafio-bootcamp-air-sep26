@@ -1,0 +1,45 @@
+# Assistente de políticas internas
+
+Projeto do Desafio Bootcamp SEP26. O assistente lê o corpus indicado por `metadados.csv`, divide os Markdown por seções, indexa os trechos com TF-IDF e responde copiando o melhor trecho vigente. Ele usa pandas e scikit-learn; não usa LLM, embeddings semânticos nem chave de API nas Partes 0–5.
+
+## Preparar o ambiente
+
+Use Python 3.10 ou superior. Na pasta do projeto, deixe `corpus/`, `metadados.csv` e `perguntas_gabarito.csv` extraídos do ZIP original. Eles são insumos locais e não estão no GitHub.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+Se estiver usando a `.venv` já preparada neste projeto, basta ativá-la; não é necessário reinstalar as bibliotecas.
+
+## Rodar o assistente obrigatório
+
+```bash
+python assistente.py
+python assistente.py "Quantos dias por semana posso trabalhar de forma remota?"
+python assistente.py "Quando recebo meus acessos?"
+python assistente.py "Qual é a política de estacionamento da empresa?"
+```
+
+Sem pergunta, o script gera `saidas.md` com as evidências das Partes 0–5. Com uma pergunta, imprime apenas `PERGUNTA`, `RESPOSTA`, `FONTE`, `SCORE` e `STATUS`. A busca considera apenas chunks com `status == "vigente"`.
+
+## Rodar o Stretch B (opcional)
+
+```bash
+python -m pip install -r requirements-stretch.txt
+python comparar_bm25.py
+```
+
+Na .venv atual, que foi criada sem pip, instale o opcional com `uv pip install --python .venv/bin/python -r requirements-stretch.txt`.
+
+Esse segundo script regenera as Partes 0–5 e acrescenta ao fim de `saidas.md` a comparação TF-IDF × BM25. As duas buscas usam seção + texto e o mesmo filtro de vigência. Os scores dos métodos têm escalas diferentes; o limiar da resposta obrigatória vale somente para a busca TF-IDF.
+
+## Testar
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+O teste do Stretch é pulado se `rank_bm25` não estiver instalado. Testes que usam os dados reais são pulados quando os insumos não estão disponíveis. Para conferir o fluxo completo, execute os comandos acima na pasta que contém os insumos originais.

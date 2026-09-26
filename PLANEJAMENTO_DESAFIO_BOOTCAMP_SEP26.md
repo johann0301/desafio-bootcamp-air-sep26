@@ -155,7 +155,7 @@ Esta seção transforma as regras das seções anteriores em uma sequência de t
 5. Preservar a autoria real: comandos de commit executados pelo assistente não equivalem a digitação manual pelo participante. O participante deve revisar, compreender e assumir as decisões do código e redigir sua reflexão. Não apresentar commits como assinados criptograficamente nem como digitados manualmente se não foram.
 6. Não alterar os 12 Markdown, metadados.csv nem perguntas_gabarito.csv. No desenvolvimento, esses arquivos ficam disponíveis localmente; no ZIP final, os originais não entram.
 
-**Base verificada nesta data:** Python 3.12.14 local (atende ao mínimo 3.10), pandas e scikit-learn em requirements.txt, 12 Markdown, 11 documentos vigentes e um revogado, 46 chunks, matriz TF-IDF de forma (46, 366), 28 testes passando, saída reproduzível e árvore Git limpa. O código e as evidências atuais cobrem P0–P5. A execução local não depende de conta, chave de API ou serviço externo.
+**Base verificada nesta data:** Python 3.12.14 local (atende ao mínimo 3.10), pandas e scikit-learn em requirements.txt, 12 Markdown, 11 documentos vigentes e um revogado, 46 chunks, matriz TF-IDF de forma (46, 366), 29 testes passando com o Stretch B instalado, saída reproduzível e árvore Git limpa. O código e as evidências atuais cobrem P0–P5. A execução local não depende de conta, chave de API ou serviço externo.
 
 **Histórico de desenvolvimento:** o remoto é https://github.com/johann0301/desafio-bootcamp-air-sep26. No último commit conferido, o Git registrava autor e committer como johann2007 e nenhuma assinatura criptográfica. Esses metadados não demonstram quem digitou o código; o participante deve revisar o trabalho feito com apoio da IA.
 
@@ -164,12 +164,15 @@ Esta seção transforma as regras das seções anteriores em uma sequência de t
 | Arquivo | Função no projeto | Estado |
 | --- | --- | --- |
 | assistente.py | Lê os insumos, cria chunks e índice, executa buscar e responder, avalia as dez perguntas e gera as evidências. | P0–P5 implementadas. |
-| saidas.md | Evidência textual obrigatória, produzida pela execução e organizada na ordem das Partes. | P0–P5 presentes e conferidas; revisão final pendente. |
-| tests/test_assistente.py | Verifica leitura, chunking, indexação, busca, resposta, fonte, limiar, métricas e inconsistências simuladas. | 27 testes passando. |
+| saidas.md | Evidência textual produzida pela execução, com P0–P5 e Stretch B em ordem. | Gerada e conferida; revisão final do participante pendente. |
+| tests/test_assistente.py | Verifica leitura, chunking, indexação, busca, resposta, fonte, limiar, métricas e inconsistências simuladas. | 28 testes passando. |
+| comparar_bm25.py e requirements-stretch.txt | Comparam BM25 com TF-IDF sem adicionar dependência ao assistente obrigatório. | Stretch B implementado e executado. |
+| tests/test_stretch_bm25.py | Verifica a comparação com o corpus real e a exclusão da política revogada. | 1 teste passando com rank_bm25 instalado. |
+| README.md | Explica preparo do ambiente, execução das Partes obrigatórias, Stretch e testes. | Criado. |
 | requirements.txt | Declara as dependências diretas da implementação obrigatória. | pandas e scikit-learn; NumPy não precisa ser acrescentado para a solução atual. |
 | PLANEJAMENTO_DESAFIO_BOOTCAMP_SEP26.md | Regras, decisões, esclarecimentos e este roadmap. | Atualizar o estado sem confundi-lo com a entrega exigida. |
-| reflexao.md | Texto pessoal de 150 a 300 palavras solicitado pelo PDF. | Ainda não criado; autoria e revisão do participante. |
-| ZIP final | Pacote único a enviar na AI/R Learning. | Ainda não criado. |
+| reflexao.md | Texto de 150 a 300 palavras solicitado pelo PDF. | Rascunho de 224 palavras preparado; revisão e autoria do participante pendentes. |
+| Desafio_Bootcamp_SEP26_Johann.zip | Pacote único a enviar na AI/R Learning. | Criado, aberto e executado em pasta temporária; upload pendente. |
 
 O corpus, os dois CSVs, o ZIP original e o PDF são insumos de desenvolvimento e estão fora do Git. A banca já possui os insumos. O planejamento e os testes apoiam o desenvolvimento; os três itens exigidos no ZIP são código, saidas.md e reflexao.md (PDF, página 8).
 
@@ -264,15 +267,15 @@ O corpus, os dois CSVs, o ZIP original e o PDF são insumos de desenvolvimento e
 
 **Opção A:** modelo aberto local, sem chave de API, com prompt que recebe apenas chunks recuperados, exige fidelidade às fontes e preserva a citação. Substitui a resposta extrativa somente na seção opcional. O novo risco é gerar afirmações sem apoio nos trechos.
 
-**Opção B:** implementar BM25 e compará-lo ao TF-IDF nas mesmas dez perguntas. Mostrar Hit@1 e Hit@3 de ambos e conclusão de até cinco linhas.
+**Opção B — concluída:** comparar_bm25.py usa rank_bm25 e os mesmos chunks (seção + texto) do TF-IDF, filtra revogados e avalia as dez perguntas. Os dois métodos alcançaram Hit@1 = 9/9 e Hit@3 = 9/9; P10 mantém STATUS nao_encontrado no assistente base. Os scores BM25 não usam a escala do cosseno. A evidência e uma conclusão de três linhas estão no fim de saidas.md. A consulta extra sobre acessos devolveu FAQ-001 em ambos os métodos.
 
-Se uma opção for feita, criar no fim de saidas.md uma seção claramente identificada com a mesma estrutura de evidência da P5. O Stretch recebe avaliação separada e não aumenta a média das seis dimensões técnicas obrigatórias. Se o tempo ficar curto, priorizar P4, P5, reflexão e revisão da entrega.
+A Opção B está em uma seção própria no fim de saidas.md. O Stretch recebe avaliação separada e não aumenta a média das seis dimensões técnicas obrigatórias. A Opção A continua possível, mas exige instalar e validar um modelo local; não é necessária para cumprir o Stretch.
 
 ### 8.12 Reflexão e entrega final
 
-1. O participante escreve reflexao.md em português com 150 a 300 palavras, em texto corrido ou tópicos. Responde: por que citar FONTE e o risco empresarial de não citar; qual foi a decisão mais difícil entre chunking, pré-processamento e threshold e como foi tomada; o que mudaria na P4 com um LLM e que risco novo apareceria. Para a faixa exemplar, conectar decisões técnicas a consequências reais. A IA pode ajudar a revisar clareza e gramática, preservando a voz do participante.
-2. Executar assistente.py do início ao fim com os insumos oficiais, conferir P0–P5 em ordem em saidas.md, rodar os testes e revisar as saídas P02/P10. Confirmar que corpus e gabarito originais continuam intactos.
-3. Montar um único ZIP com o nome Desafio_Bootcamp_SEP26_SeuNome.zip. Incluir o código de entrega, saidas.md e reflexao.md. Não incluir corpus/, metadados.csv, perguntas_gabarito.csv, PDF ou ZIP original. Abrir o ZIP e conferir o conteúdo antes do envio.
+1. O participante revisa e adapta o rascunho de reflexao.md em português (224 palavras, dentro da faixa de 150 a 300). O texto responde: por que citar FONTE e o risco empresarial de não citar; qual foi a decisão mais difícil entre chunking, pré-processamento e threshold e como foi tomada; o que mudaria na P4 com um LLM e que risco novo apareceria. Para a faixa exemplar, conectar decisões técnicas a consequências reais. A IA pode ajudar a revisar clareza e gramática, preservando a voz do participante.
+2. Executar comparar_bm25.py do início ao fim com os insumos oficiais para gerar P0–P5 e o Stretch B em saidas.md; rodar os testes e revisar P02, P10 e a pergunta sobre acessos. Confirmar que corpus e gabarito originais continuam intactos. assistente.py continua executável sozinho sem a dependência opcional.
+3. O ZIP Desafio_Bootcamp_SEP26_Johann.zip contém os dois scripts, requirements, README, testes, saidas.md e o rascunho de reflexao.md. Não contém corpus/, metadados.csv, perguntas_gabarito.csv, PDF nem ZIP original. Foi extraído em uma pasta temporária com cópia dos insumos oficiais: a geração foi idêntica e os 29 testes passaram. O participante ainda precisa revisar a reflexão antes do envio.
 4. Enviar pela AI/R Learning até 29/09/2026, 23h59. O PDF aceita entrega parcial, avaliada pelo que contiver, mas não oferece segundo prazo. O feedback comentando o código foi relatado por um colega; não é um arquivo a preparar para o upload.
 
 ### 8.13 Checklist de aceite final
@@ -286,5 +289,7 @@ Se uma opção for feita, criar no fim de saidas.md uma seção claramente ident
 - [x] P4 responde em texto puro com cinco campos, fonte, trecho integral e abstenção correta para P10.
 - [x] P5 avalia dez perguntas, calcula Hit@1/Hit@3 sobre nove casos e analisa um caso próximo do limiar.
 - [x] saidas.md contém P0–P5 em ordem, com evidências reais e legíveis.
+- [x] Stretch B compara TF-IDF e BM25 nas dez perguntas, com Hit@1/Hit@3 dos dois métodos e conclusão curta.
 - [ ] Participante revisou o código e escreveu reflexao.md de 150 a 300 palavras.
-- [ ] ZIP final foi inspecionado e enviado sem insumos originais até o prazo.
+- [x] ZIP foi criado, inspecionado e executado sem insumos originais dentro do pacote.
+- [ ] Participante aprovou a reflexão e enviou o ZIP na AI/R Learning até o prazo.

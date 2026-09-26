@@ -129,3 +129,35 @@ P10: STATUS nao_encontrado; acerto.
 1. P05 retornou POL-009 com score 0.300, a 0.010 do limiar 0.29.
 2. A pergunta usa ‘tamanho’ e ‘senha’, mas o trecho usa ‘caracteres’ e ‘senhas’; essa diferença de palavras reduz a sobreposição lexical.
 3. Eu compararia o TF-IDF atual com n-gramas de caracteres do scikit-learn, mantendo a resposta extrativa, e mediria P05, P10, Hit@1, Hit@3 e o limiar.
+
+# Stretch opcional — Opção B: TF-IDF × BM25
+
+O BM25 usa os mesmos chunks e os campos seção + texto. Ambos os métodos excluem documentos revogados antes de escolher o top-3.
+
+| pergunta_id | doc_esperado | top-1 TF-IDF | top-1 BM25 | score BM25 | STATUS base | acerto BM25 |
+| --- | --- | --- | --- | ---: | --- | --- |
+| P01 | POL-002 | POL-002 | POL-002 | 10.09 | encontrado | sim |
+| P02 | POL-005 | POL-005 | POL-005 | 11.97 | encontrado | sim |
+| P03 | POL-003 | POL-003 | POL-003 | 14.65 | encontrado | sim |
+| P04 | POL-006 | POL-006 | POL-006 | 10.60 | encontrado | sim |
+| P05 | POL-009 | POL-009 | POL-009 | 6.41 | encontrado | sim |
+| P06 | POL-007 | POL-007 | POL-007 | 11.34 | encontrado | sim |
+| P07 | POL-008 | POL-008 | POL-008 | 8.18 | encontrado | sim |
+| P08 | POL-009 | POL-009 | POL-009 | 14.41 | encontrado | sim |
+| P09 | POL-010 | POL-010 | POL-010 | 10.00 | encontrado | sim |
+| P10 | nao_encontrado | POL-003 | POL-003 | 4.71 | nao_encontrado | não aplicável |
+
+- TF-IDF Hit@1: 9/9 = 1.00.
+- TF-IDF Hit@3: 9/9 = 1.00.
+- BM25 Hit@1: 9/9 = 1.00.
+- BM25 Hit@3: 9/9 = 1.00.
+
+P10: STATUS do assistente base nao_encontrado; fora do denominador das métricas.
+
+Consulta extra sobre acessos: top-1 TF-IDF FAQ-001; top-1 BM25 FAQ-001.
+
+## Conclusão
+
+1. TF-IDF e BM25 tiveram o mesmo Hit@1 e Hit@3 neste gabarito.
+2. Os scores BM25 têm escala própria; o limiar 0.29 do cosseno não pode ser reutilizado.
+3. Na consulta extra, TF-IDF retornou FAQ-001 e BM25 retornou FAQ-001; ambos usam o título da seção no índice.
