@@ -1,4 +1,5 @@
 import re
+import sys
 from functools import lru_cache
 from pathlib import Path
 
@@ -213,6 +214,18 @@ def responder(pergunta: str, *, raiz: Path | None = None) -> dict:
     }
 
 
+def formatar_resposta(resultado: dict) -> str:
+    return "\n".join(
+        [
+            f"PERGUNTA: {resultado['pergunta']}",
+            f"RESPOSTA: {resultado['resposta']}",
+            f"FONTE: {resultado['fonte']}",
+            f"SCORE: {resultado['score']:.2f}",
+            f"STATUS: {resultado['status']}",
+        ]
+    )
+
+
 def gerar_evidencia_p3(raiz: Path) -> str:
     linhas = ["# Parte 3 — Recuperação top-K e vigência", ""]
     caminho_gabarito = raiz / "perguntas_gabarito.csv"
@@ -253,4 +266,7 @@ def main(raiz: Path | None = None) -> None:
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) > 1:
+        print(formatar_resposta(responder(" ".join(sys.argv[1:]))))
+    else:
+        main()
