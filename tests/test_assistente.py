@@ -598,6 +598,24 @@ class RespostaExtrativaTest(unittest.TestCase):
         self.assertRegex(linhas[3], r"^SCORE: \d+\.\d{2}$")
         self.assertEqual(linhas[4], "STATUS: nao_encontrado")
 
+    def test_cli_interativo_aceita_varias_perguntas(self):
+        processo = subprocess.run(
+            [sys.executable, str(self.raiz / "assistente.py"), "--interativo"],
+            cwd=self.raiz,
+            input="Quando recebo meus acessos?\nQual é a política de estacionamento?\n\n",
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        self.assertEqual(processo.stderr, "")
+        self.assertEqual(processo.stdout.count("PERGUNTA:"), 2)
+        self.assertEqual(processo.stdout.count("RESPOSTA:"), 2)
+        self.assertEqual(processo.stdout.count("FONTE:"), 2)
+        self.assertEqual(processo.stdout.count("SCORE:"), 2)
+        self.assertEqual(processo.stdout.count("STATUS:"), 2)
+        self.assertIn("STATUS: encontrado", processo.stdout)
+        self.assertIn("STATUS: nao_encontrado", processo.stdout)
+
     def test_evidencia_p4_registra_limiar_p02_e_p10(self):
         self.pergunta_real("P02")
         evidencia = gerar_evidencia_p4(self.raiz)

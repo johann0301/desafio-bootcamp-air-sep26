@@ -25,6 +25,14 @@ python assistente.py "Qual é a política de estacionamento da empresa?"
 
 Sem pergunta, o script gera `saidas.md` com as evidências das Partes 0–5. Com uma pergunta, imprime apenas `PERGUNTA`, `RESPOSTA`, `FONTE`, `SCORE` e `STATUS`. A busca considera apenas chunks com `status == "vigente"`.
 
+## Testar várias perguntas no terminal
+
+```bash
+python assistente.py --interativo
+```
+
+Digite uma pergunta por vez e pressione Enter. Para encerrar, pressione Enter sem escrever nada. Cada resposta mantém os cinco campos exigidos pelo PDF. O modo interativo usa o índice em memória; para carregar mudanças no CSV ou nos Markdown, encerre e execute o comando novamente.
+
 ## Rodar o Stretch B (opcional)
 
 ```bash

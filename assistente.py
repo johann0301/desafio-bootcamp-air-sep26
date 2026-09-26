@@ -533,8 +533,23 @@ def main(raiz: Path | None = None) -> None:
     (raiz / "saidas.md").write_text("\n".join(partes), encoding="utf-8")
 
 
+def modo_interativo() -> None:
+    while True:
+        try:
+            pergunta = input("Pergunta (Enter para sair): ").strip()
+        except EOFError:
+            break
+        if not pergunta:
+            break
+        print()
+        print(formatar_resposta(responder(pergunta)))
+        print()
+
+
 if __name__ == "__main__":
-    if len(sys.argv) > 1:
+    if sys.argv[1:] == ["--interativo"]:
+        modo_interativo()
+    elif len(sys.argv) > 1:
         print(formatar_resposta(responder(" ".join(sys.argv[1:]))))
     else:
         main()
