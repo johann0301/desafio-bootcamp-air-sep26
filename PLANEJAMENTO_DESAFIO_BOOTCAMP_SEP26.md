@@ -210,7 +210,7 @@ O corpus, os dois CSVs, o ZIP original e o PDF são insumos de desenvolvimento e
 - [x] Acrescentar comentários curtos no assistente.py para explicar o recorte por seção, o reaproveitamento do índice e o filtro de vigência. A escolha do threshold está comentada no código da P4.
 - [x] Revisar erros recuperáveis dos insumos: Markdown ausente é registrado e ignorado quando restam documentos; metadados inválidos ou nenhum Markdown legível são registrados antes de interromper a execução; gabarito inválido gera aviso nas Partes afetadas. Não criar respostas fictícias para cobrir insumos que não existem.
 - [ ] Se o projeto evoluir para um processo que permanece aberto, invalidar o cache e refazer o índice quando o CSV ou um Markdown mudar. Hoje, uma nova política incluída no CSV entra automaticamente ao executar o script novamente.
-- [ ] Revisar o Markdown de saidas.md como texto e como documento renderizado, mantendo títulos, tabelas e exemplos legíveis para leitores de tela. Nenhuma informação essencial deve depender de cor, imagem ou emoji.
+- [x] Revisar o Markdown de saidas.md como texto e como documento renderizado, mantendo títulos, tabelas e exemplos legíveis para leitores de tela. Nenhuma informação essencial deve depender de cor, imagem ou emoji.
 - [ ] Conferir que nenhuma resposta ou fonte mostrada ao usuário inclui documento revogado. Sua presença nas evidências de P0–P2 continua correta porque o PDF pede o corpus completo.
 
 ### 8.8 P4 — Resposta extrativa e abstenção: concluída

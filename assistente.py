@@ -134,12 +134,15 @@ def gerar_evidencia_p1(chunks: pd.DataFrame) -> str:
         [
             "",
             "Exemplo completo de chunk:",
+            "",
+            "```text",
             f"doc_id: {exemplo['doc_id']}",
             f"titulo: {exemplo['titulo']}",
             f"secao: {exemplo['secao']}",
             f"status: {exemplo['status']}",
             "texto:",
             exemplo["texto"],
+            "```",
         ]
     )
     tamanhos = [
@@ -159,9 +162,9 @@ def gerar_evidencia_p2(matriz_chunks) -> str:
     linhas, colunas = matriz_chunks.shape
     return (
         "# Parte 2 — Indexação com TF-IDF\n\n"
-        f"Forma da matriz: ({linhas}, {colunas}).\n"
-        f"Tamanho do vocabulário: {colunas}.\n"
-        "Pré-processamento: converti para minúsculas e mantive acentos e "
+        f"- Forma da matriz: ({linhas}, {colunas}).\n"
+        f"- Tamanho do vocabulário: {colunas}.\n"
+        "- Pré-processamento: converti para minúsculas e mantive acentos e "
         "stopwords para preservar palavras relevantes e negações em português.\n"
     )
 
@@ -312,6 +315,7 @@ def gerar_evidencia_p3(raiz: Path) -> str:
             continue
         pergunta = correspondencias.iloc[0]
         linhas.append(f"{pergunta_id}: {pergunta}")
+        linhas.append("")
         for posicao, chunk in enumerate(buscar(pergunta, k=3, raiz=raiz), start=1):
             linhas.append(
                 f"{posicao}. doc_id: {chunk['doc_id']} | "
@@ -456,10 +460,10 @@ def gerar_evidencia_p5(raiz: Path) -> str:
     metricas = calcular_metricas(avaliacoes)
     total = metricas["total_respondiveis"]
     linhas.append(
-        f"Hit@1: {metricas['acertos_1']}/{total} = {metricas['hit_1']:.2f}."
+        f"- Hit@1: {metricas['acertos_1']}/{total} = {metricas['hit_1']:.2f}."
     )
     linhas.append(
-        f"Hit@3: {metricas['acertos_3']}/{total} = {metricas['hit_3']:.2f}."
+        f"- Hit@3: {metricas['acertos_3']}/{total} = {metricas['hit_3']:.2f}."
     )
     linhas.append("")
 

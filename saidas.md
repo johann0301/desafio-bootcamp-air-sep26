@@ -39,34 +39,40 @@ Total de chunks: 46.
 | FAQ-001 | 6 |
 
 Exemplo completo de chunk:
+
+```text
 doc_id: POL-001
 titulo: Política de Onboarding
 secao: Objetivo
 status: vigente
 texto:
 Esta política define as etapas dos primeiros 30 dias de um novo colaborador na Horizonte Tech.
+```
 
 Tamanhos dos chunks: mínimo 11 e máximo 64 palavras.
 
 # Parte 2 — Indexação com TF-IDF
 
-Forma da matriz: (46, 350).
-Tamanho do vocabulário: 350.
-Pré-processamento: converti para minúsculas e mantive acentos e stopwords para preservar palavras relevantes e negações em português.
+- Forma da matriz: (46, 350).
+- Tamanho do vocabulário: 350.
+- Pré-processamento: converti para minúsculas e mantive acentos e stopwords para preservar palavras relevantes e negações em português.
 
 # Parte 3 — Recuperação top-K e vigência
 
 P01: Com quantos dias de antecedência devo solicitar minhas férias?
+
 1. doc_id: POL-002 | seção: Como solicitar | score: 0.41
 2. doc_id: POL-002 | seção: Venda de dias | score: 0.41
 3. doc_id: POL-002 | seção: Direito a férias | score: 0.25
 
 P02: Quantos dias por semana posso trabalhar de forma remota?
+
 1. doc_id: POL-005 | seção: Regra de trabalho remoto | score: 0.53
 2. doc_id: FAQ-001 | seção: Posso trabalhar remoto todos os dias? | score: 0.20
 3. doc_id: POL-008 | seção: Entrevista de saída | score: 0.17
 
 P10: Qual é a política de estacionamento da empresa?
+
 1. doc_id: POL-003 | seção: Auxílio para trabalho remoto | score: 0.27
 2. doc_id: POL-008 | seção: Aviso | score: 0.21
 3. doc_id: POL-001 | seção: Objetivo | score: 0.18
@@ -112,8 +118,8 @@ Acerto: nas perguntas respondíveis, o primeiro documento deve ser o esperado; n
 | P09 | POL-010 | POL-010 | 0.32 | encontrado | sim |
 | P10 | nao_encontrado | POL-003 | 0.27 | nao_encontrado | sim |
 
-Hit@1: 9/9 = 1.00.
-Hit@3: 9/9 = 1.00.
+- Hit@1: 9/9 = 1.00.
+- Hit@3: 9/9 = 1.00.
 
 P10: STATUS nao_encontrado; acerto.
 
