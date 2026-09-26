@@ -164,7 +164,7 @@ Esta seção transforma as regras das seções anteriores em uma sequência de t
 | Arquivo | Função no projeto | Estado |
 | --- | --- | --- |
 | assistente.py | Lê os insumos, cria chunks e índice, executa buscar e responder e gera as evidências. Já coleta os dez casos da avaliação. | P0–P4 implementadas; P5 em andamento. |
-| saidas.md | Evidência textual obrigatória, produzida pela execução e organizada na ordem das Partes. | P0–P4 presentes; P5 pendente. |
+| saidas.md | Evidência textual obrigatória, produzida pela execução e organizada na ordem das Partes. | P0–P4 completas; tabela da P5 presente, métricas e análise pendentes. |
 | tests/test_assistente.py | Verifica leitura, chunking, indexação, busca, resposta, fonte, limiar e inconsistências simuladas. | 19 testes passando; ampliar ao concluir P5. |
 | requirements.txt | Declara as dependências diretas da implementação obrigatória. | pandas e scikit-learn; NumPy não precisa ser acrescentado para a solução atual. |
 | PLANEJAMENTO_DESAFIO_BOOTCAMP_SEP26.md | Regras, decisões, esclarecimentos e este roadmap. | Atualizar o estado sem confundi-lo com a entrega exigida. |
@@ -236,7 +236,7 @@ O corpus, os dois CSVs, o ZIP original e o PDF são insumos de desenvolvimento e
 
 1. [Concluído] Ler perguntas_gabarito.csv com pandas e percorrer suas dez linhas, sem escrever perguntas ou IDs no código. Rodar buscar(pergunta, k=3) e responder(pergunta) para cada linha.
 2. [Concluído] Para cada pergunta cujo doc_esperado não é nao_encontrado, contar um acerto em Hit@1 se o primeiro doc_id corresponder exatamente ao esperado e em Hit@3 se ele aparecer em qualquer um dos três primeiros. Dividir cada total pelas perguntas respondíveis; no gabarito oficial são nove, sem contar P10. Na execução atual, as duas métricas deram 9/9 (1,00).
-3. Criar a tabela textual com pergunta_id, doc_esperado, doc_retornado_1, score, STATUS e acerto sim/não. Manter o doc_id que a busca realmente retornou. Se a FAQ aparecer, não substituí-la pela política de origem só para elevar a métrica; a citação adicional da política é um problema distinto.
+3. [Concluído] Criar a tabela textual com pergunta_id, doc_esperado, doc_retornado_1, score, STATUS e acerto sim/não. Manter o doc_id que a busca realmente retornou. Se a FAQ aparecer, não substituí-la pela política de origem só para elevar a métrica; a citação adicional da política é um problema distinto.
 4. Registrar se P10 recebeu STATUS nao_encontrado. Escolher um erro observado ou caso próximo do threshold, explicar em até cinco linhas uma causa plausível e uma correção que possa ser testada. Exemplos de hipóteses a investigar: stopwords puxando seções genéricas, FAQ resumindo políticas ou threshold muito baixo/alto. Não afirmar uma causa sem observar os resultados.
 5. Acrescentar à Parte 5 de saidas.md a tabela, as duas médias, o resultado de P10 e a análise. Ao final da P5, criar os testes de métricas, denominador nove, integridade dos IDs e casos sem resposta; executar tudo novamente.
 

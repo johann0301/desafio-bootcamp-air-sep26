@@ -379,6 +379,35 @@ def calcular_metricas(avaliacoes: pd.DataFrame) -> dict:
     }
 
 
+def gerar_evidencia_p5(raiz: Path) -> str:
+    linhas = ["# Parte 5 — Avaliação com o gabarito", ""]
+    if not (raiz / "perguntas_gabarito.csv").exists():
+        linhas.append("Inconsistência nos insumos: perguntas_gabarito.csv ausente.")
+        return "\n".join(linhas) + "\n"
+
+    avaliacoes = avaliar_perguntas(raiz)
+    linhas.append(
+        "Acerto: nas perguntas respondíveis, o primeiro documento deve ser o esperado; "
+        "na pergunta sem resposta, STATUS deve ser nao_encontrado."
+    )
+    linhas.append("")
+    linhas.append(
+        "| pergunta_id | doc_esperado | doc_retornado_1 | score | STATUS | acerto |"
+    )
+    linhas.append("| --- | --- | --- | ---: | --- | --- |")
+    for linha in avaliacoes.itertuples(index=False):
+        if linha.doc_esperado == "nao_encontrado":
+            acerto = linha.status == "nao_encontrado"
+        else:
+            acerto = linha.doc_retornado_1 == linha.doc_esperado
+        linhas.append(
+            f"| {linha.pergunta_id} | {linha.doc_esperado} | "
+            f"{linha.doc_retornado_1} | {linha.score:.2f} | "
+            f"{linha.status} | {'sim' if acerto else 'não'} |"
+        )
+    return "\n".join(linhas) + "\n"
+
+
 def main(raiz: Path | None = None) -> None:
     raiz = Path(raiz) if raiz is not None else Path(__file__).resolve().parent
     documentos, chunks, vetorizador, matriz_chunks = preparar_dados(raiz)
@@ -388,6 +417,7 @@ def main(raiz: Path | None = None) -> None:
         gerar_evidencia_p2(matriz_chunks),
         gerar_evidencia_p3(raiz),
         gerar_evidencia_p4(raiz),
+        gerar_evidencia_p5(raiz),
     ]
     (raiz / "saidas.md").write_text("\n".join(partes), encoding="utf-8")
 

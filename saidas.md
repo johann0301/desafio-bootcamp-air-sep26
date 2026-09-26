@@ -94,3 +94,20 @@ FONTE: nenhuma
 SCORE: 0.27
 STATUS: nao_encontrado
 ```
+
+# Parte 5 — Avaliação com o gabarito
+
+Acerto: nas perguntas respondíveis, o primeiro documento deve ser o esperado; na pergunta sem resposta, STATUS deve ser nao_encontrado.
+
+| pergunta_id | doc_esperado | doc_retornado_1 | score | STATUS | acerto |
+| --- | --- | --- | ---: | --- | --- |
+| P01 | POL-002 | POL-002 | 0.41 | encontrado | sim |
+| P02 | POL-005 | POL-005 | 0.53 | encontrado | sim |
+| P03 | POL-003 | POL-003 | 0.56 | encontrado | sim |
+| P04 | POL-006 | POL-006 | 0.31 | encontrado | sim |
+| P05 | POL-009 | POL-009 | 0.33 | encontrado | sim |
+| P06 | POL-007 | POL-007 | 0.50 | encontrado | sim |
+| P07 | POL-008 | POL-008 | 0.39 | encontrado | sim |
+| P08 | POL-009 | POL-009 | 0.47 | encontrado | sim |
+| P09 | POL-010 | POL-010 | 0.32 | encontrado | sim |
+| P10 | nao_encontrado | POL-003 | 0.27 | nao_encontrado | sim |
