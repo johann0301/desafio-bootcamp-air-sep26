@@ -1,53 +1,59 @@
 # Assistente de políticas internas
 
-Projeto do Desafio Bootcamp SEP26. O assistente lê o corpus indicado por `metadados.csv`, divide os Markdown por seções, indexa os trechos com TF-IDF e responde copiando o melhor trecho vigente. Ele usa pandas e scikit-learn; não usa LLM, embeddings semânticos nem chave de API nas Partes 0–5.
+Projeto do Desafio Bootcamp SEP26. O assistente lê os documentos indicados por `metadados.csv`, divide os Markdown por seções, indexa os trechos com TF-IDF e responde com texto extraído de uma política vigente. As Partes 0–5 usam pandas e scikit-learn, sem LLM ou chave de API. O Stretch B compara TF-IDF com BM25.
 
-## Preparar o ambiente
+## Preparar em outro computador
 
-Use Python 3.10 ou superior. Na pasta do projeto, deixe `corpus/`, `metadados.csv` e `perguntas_gabarito.csv` extraídos do ZIP original. Eles são insumos locais e não estão no GitHub.
+1. Instale Python 3.10 ou superior.
+2. Extraia este ZIP em uma pasta.
+3. Extraia o ZIP original dos insumos na **mesma pasta**. A estrutura necessária é:
+
+```text
+projeto/
+├── assistente.py
+├── comparar_bm25.py
+├── metadados.csv
+├── perguntas_gabarito.csv
+└── corpus/
+    └── arquivos Markdown das políticas
+```
+
+O ZIP de entrega já traz `saidas.md` e `reflexao.md` para leitura. Ele não contém a `.venv`, o `corpus/` nem os CSVs originais, conforme o PDF. Para executar o código ou reproduzir as saídas, os insumos originais são necessários. Execute os comandos abaixo dentro da pasta extraída.
+
+### Linux ou macOS
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
-```
-
-Se estiver usando a `.venv` já preparada neste projeto, basta ativá-la; não é necessário reinstalar as bibliotecas.
-
-## Rodar o assistente obrigatório
-
-```bash
-python assistente.py
-python assistente.py "Quantos dias por semana posso trabalhar de forma remota?"
-python assistente.py "Quando recebo meus acessos?"
-python assistente.py "Qual é a política de estacionamento da empresa?"
-```
-
-Sem pergunta, o script gera `saidas.md` com as evidências das Partes 0–5. Com uma pergunta, imprime apenas `PERGUNTA`, `RESPOSTA`, `FONTE`, `SCORE` e `STATUS`. A busca considera apenas chunks com `status == "vigente"`. O índice ignora diferenças de acento. Para evitar respostas sobre temas ausentes, `responder` também verifica se os termos específicos da pergunta têm apoio nos documentos vigentes; mesmo um score acima do limiar pode resultar em `nao_encontrado`.
-
-## Testar várias perguntas no terminal
-
-```bash
-python assistente.py --interativo
-```
-
-Digite uma pergunta por vez e pressione Enter. Para encerrar, pressione Enter sem escrever nada. Cada resposta mantém os cinco campos exigidos pelo PDF. O modo interativo usa o índice em memória; para carregar mudanças no CSV ou nos Markdown, encerre e execute o comando novamente.
-
-## Rodar o Stretch B (opcional)
-
-```bash
 python -m pip install -r requirements-stretch.txt
-python comparar_bm25.py
 ```
 
-A `.venv` atual já tem `rank_bm25`. Se precisar reinstalar o opcional nela, use `uv pip install --python .venv/bin/python -r requirements-stretch.txt`, pois essa `.venv` foi criada sem `pip`.
+### Windows (PowerShell)
 
-Esse segundo script regenera as Partes 0–5 e acrescenta ao fim de `saidas.md` a comparação TF-IDF × BM25. Rode-o por último antes de preparar a entrega, pois `python assistente.py` sem pergunta reescreve `saidas.md` apenas com as Partes 0–5. As duas buscas usam seção + texto, minúsculas sem acentos e o mesmo filtro de vigência. Os scores dos métodos têm escalas diferentes; o limiar da resposta obrigatória vale somente para a busca TF-IDF.
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-stretch.txt
+```
 
-## Testar
+`requirements-stretch.txt` instala as dependências das Partes 0–5 e o BM25 opcional. Para rodar apenas as partes obrigatórias, instale `requirements.txt` no lugar dele. Nos exemplos seguintes, `python` é o interpretador da `.venv` ativada no Linux/macOS; no Windows, substitua `python` por `.\.venv\Scripts\python.exe`.
+
+## Reproduzir a entrega completa
 
 ```bash
+python comparar_bm25.py
 python -m unittest discover -s tests -v
 ```
 
-O teste do Stretch é pulado se `rank_bm25` não estiver instalado. Testes que usam os dados reais são pulados quando os insumos não estão disponíveis. Para conferir o fluxo completo, execute os comandos acima na pasta que contém os insumos originais.
+O primeiro comando regenera `saidas.md` com as Partes 0–5 e a seção Stretch B. Se também executar `python assistente.py` sem pergunta, rode `python comparar_bm25.py` depois: o primeiro reescreve `saidas.md` somente com as Partes 0–5. Os testes que usam o corpus são pulados se os insumos não estiverem presentes.
+
+## Consultar no terminal
+
+```bash
+python assistente.py "Quantos dias por semana posso trabalhar de forma remota?"
+python assistente.py "Qual é a política de estacionamento da empresa?"
+python assistente.py --interativo
+```
+
+No modo interativo, digite uma pergunta por vez; pressione Enter sem texto para sair. Cada consulta imprime `PERGUNTA`, `RESPOSTA`, `FONTE`, `SCORE` e `STATUS`. Para carregar mudanças no CSV ou nos Markdown, encerre e execute o programa novamente.
+
+A busca usa somente trechos com `status == "vigente"` e ignora diferenças de acento. O valor de corte de similaridade é 0,29, mas a resposta também exige apoio dos termos da pergunta nos documentos vigentes. Os scores BM25 têm outra escala e não usam esse corte.
