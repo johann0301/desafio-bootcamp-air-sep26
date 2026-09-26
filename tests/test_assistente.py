@@ -164,6 +164,40 @@ class InsumosInconsistentesTest(unittest.TestCase):
             self.assertIn("Forma da matriz: (1,", saida)
 
 
+    def test_registra_csv_de_metadados_sem_colunas_obrigatorias(self):
+        with tempfile.TemporaryDirectory() as pasta_temporaria:
+            raiz = Path(pasta_temporaria)
+            (raiz / "metadados.csv").write_text(
+                "doc_id,status\nPOL-001,vigente\n", encoding="utf-8"
+            )
+
+            main(raiz)
+
+            saida = (raiz / "saidas.md").read_text(encoding="utf-8")
+            self.assertIn("metadados.csv sem colunas obrigatórias", saida)
+            self.assertIn("arquivo", saida)
+            self.assertIn("titulo", saida)
+            self.assertNotIn("# Parte 1", saida)
+
+    def test_registra_quando_nenhum_markdown_pode_ser_lido(self):
+        with tempfile.TemporaryDirectory() as pasta_temporaria:
+            raiz = Path(pasta_temporaria)
+            (raiz / "corpus").mkdir()
+            (raiz / "metadados.csv").write_text(
+                "doc_id,titulo,status,arquivo\n"
+                "POL-001,Política atual,vigente,ausente.md\n",
+                encoding="utf-8",
+            )
+
+            main(raiz)
+
+            saida = (raiz / "saidas.md").read_text(encoding="utf-8")
+            self.assertIn("nenhum Markdown legível", saida)
+            self.assertIn("POL-001", saida)
+            self.assertIn("ausente.md", saida)
+            self.assertNotIn("# Parte 1", saida)
+
+
 class ChunkingPorSecaoTest(unittest.TestCase):
     def test_divide_secoes_sem_incluir_cabecalho_e_preserva_metadados(self):
         documentos = pd.DataFrame(

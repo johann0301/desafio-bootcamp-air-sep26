@@ -128,7 +128,7 @@ Enviar **um único ZIP** pela AI/R Learning até **29/09/2026, 23h59**, chamado 
 
 ## 6. Sequência de trabalho sugerida
 
-O enunciado estima **8 a 10 horas**. Uma sequência prática é: P0–P1 e conferência dos insumos; P2 e decisão de pré-processamento; P3 e testes de vigência; P4 e inspeção dos scores para fixar o threshold; P5 e análise de erro; por fim `saidas.md`, reflexão, execução completa do código e conferência do ZIP. Antes da entrega, reforçar o tratamento de erros recuperáveis dos insumos: Markdown ausente já é registrado e a leitura continua, mas CSV inválido ou ausência de todos os documentos ainda interrompem a execução. Os comentários curtos das decisões já implementadas foram acrescentados. A sugestão oficial reserva 24/09, das **10h às 11h30**, para tira-dúvidas, 28/09 para concluir P4–P5 e 29/09 para revisão e envio.
+O enunciado estima **8 a 10 horas**. Uma sequência prática é: P0–P1 e conferência dos insumos; P2 e decisão de pré-processamento; P3 e testes de vigência; P4 e inspeção dos scores para fixar o threshold; P5 e análise de erro; por fim `saidas.md`, reflexão, execução completa do código e conferência do ZIP. Antes da entrega, reforçar o tratamento de erros recuperáveis dos insumos: Markdown ausente já é registrado e a leitura continua. Metadados inválidos ou ausência de todos os documentos agora geram uma mensagem em saidas.md e interrompem apenas porque não há índice possível; o CSV de perguntas inválido ainda precisa de revisão. Os comentários curtos das decisões já implementadas foram acrescentados. A sugestão oficial reserva 24/09, das **10h às 11h30**, para tira-dúvidas, 28/09 para concluir P4–P5 e 29/09 para revisão e envio.
 
 ## 7. Conferência final antes do upload
 
@@ -155,7 +155,7 @@ Esta seção transforma as regras das seções anteriores em uma sequência de t
 5. Preservar a autoria real: comandos de commit executados pelo assistente não equivalem a digitação manual pelo participante. O participante deve revisar, compreender e assumir as decisões do código e redigir sua reflexão. Não apresentar commits como assinados criptograficamente nem como digitados manualmente se não foram.
 6. Não alterar os 12 Markdown, metadados.csv nem perguntas_gabarito.csv. No desenvolvimento, esses arquivos ficam disponíveis localmente; no ZIP final, os originais não entram.
 
-**Base verificada nesta data:** Python 3.12.14 local (atende ao mínimo 3.10), pandas e scikit-learn em requirements.txt, 12 Markdown, 11 documentos vigentes e um revogado, 46 chunks, matriz TF-IDF de forma (46, 350), 24 testes passando, saída reproduzível e árvore Git limpa. O código e as evidências atuais cobrem P0–P5. A execução local não depende de conta, chave de API ou serviço externo.
+**Base verificada nesta data:** Python 3.12.14 local (atende ao mínimo 3.10), pandas e scikit-learn em requirements.txt, 12 Markdown, 11 documentos vigentes e um revogado, 46 chunks, matriz TF-IDF de forma (46, 350), 26 testes passando, saída reproduzível e árvore Git limpa. O código e as evidências atuais cobrem P0–P5. A execução local não depende de conta, chave de API ou serviço externo.
 
 **Histórico de desenvolvimento:** o remoto é https://github.com/johann0301/desafio-bootcamp-air-sep26. No último commit conferido, o Git registrava autor e committer como johann2007 e nenhuma assinatura criptográfica. Esses metadados não demonstram quem digitou o código; o participante deve revisar o trabalho feito com apoio da IA.
 
@@ -165,7 +165,7 @@ Esta seção transforma as regras das seções anteriores em uma sequência de t
 | --- | --- | --- |
 | assistente.py | Lê os insumos, cria chunks e índice, executa buscar e responder, avalia as dez perguntas e gera as evidências. | P0–P5 implementadas. |
 | saidas.md | Evidência textual obrigatória, produzida pela execução e organizada na ordem das Partes. | P0–P5 presentes e conferidas; revisão final pendente. |
-| tests/test_assistente.py | Verifica leitura, chunking, indexação, busca, resposta, fonte, limiar, métricas e inconsistências simuladas. | 24 testes passando. |
+| tests/test_assistente.py | Verifica leitura, chunking, indexação, busca, resposta, fonte, limiar, métricas e inconsistências simuladas. | 26 testes passando. |
 | requirements.txt | Declara as dependências diretas da implementação obrigatória. | pandas e scikit-learn; NumPy não precisa ser acrescentado para a solução atual. |
 | PLANEJAMENTO_DESAFIO_BOOTCAMP_SEP26.md | Regras, decisões, esclarecimentos e este roadmap. | Atualizar o estado sem confundi-lo com a entrega exigida. |
 | reflexao.md | Texto pessoal de 150 a 300 palavras solicitado pelo PDF. | Ainda não criado; autoria e revisão do participante. |
@@ -179,7 +179,7 @@ O corpus, os dois CSVs, o ZIP original e o PDF são insumos de desenvolvimento e
 
 **Como está:** carregar_documentos lê a coluna arquivo do CSV, sem supor IDs no formato POL ou vigência pelo nome. A tabela de saidas.md contém os 12 documentos. A implementação registra contagem/status divergentes e, quando um Markdown falta mas restam documentos legíveis, identifica doc_id e arquivo em saidas.md e prossegue. O caso foi testado em corpus temporário. Os 15 arquivos extraídos foram comparados com o ZIP original e estavam idênticos na revisão.
 
-**Critério de conclusão para entrega:** executar com os insumos fornecidos e conferir 12 linhas na tabela, os status esperados e nenhuma alteração nos originais. Se for detectado um erro real em algum insumo, descrevê-lo na evidência e prosseguir com os dados válidos. CSV inválido ou ausência de todos os documentos ainda exigem tratamento ou uma mensagem clara de impossibilidade; isso não afeta os insumos oficiais verificados.
+**Critério de conclusão para entrega:** executar com os insumos fornecidos e conferir 12 linhas na tabela, os status esperados e nenhuma alteração nos originais. Se for detectado um erro real em algum insumo, descrevê-lo na evidência e prosseguir com os dados válidos. Metadados inválidos ou ausência de todos os documentos agora geram mensagem clara de impossibilidade em saidas.md; resta tratar um CSV de perguntas inválido. Isso não afeta os insumos oficiais verificados.
 
 ### 8.4 P1 — Chunking por seção: concluída
 
@@ -208,7 +208,7 @@ O corpus, os dois CSVs, o ZIP original e o PDF são insumos de desenvolvimento e
 ### 8.7 Ajustes transversais antes da entrega
 
 - [x] Acrescentar comentários curtos no assistente.py para explicar o recorte por seção, o reaproveitamento do índice e o filtro de vigência. A escolha do threshold está comentada no código da P4.
-- [ ] Revisar erros recuperáveis dos insumos: o arquivo Markdown ausente já é registrado e ignorado; CSV inválido ou nenhum documento legível ainda interrompem a execução. Não criar respostas fictícias para cobrir insumos que não existem.
+- [ ] Revisar erros recuperáveis dos insumos: Markdown ausente é registrado e ignorado quando restam documentos; metadados inválidos ou nenhum Markdown legível agora são registrados em saidas.md antes de interromper a execução. Falta tratar CSV de perguntas inválido. Não criar respostas fictícias para cobrir insumos que não existem.
 - [ ] Se o projeto evoluir para um processo que permanece aberto, invalidar o cache e refazer o índice quando o CSV ou um Markdown mudar. Hoje, uma nova política incluída no CSV entra automaticamente ao executar o script novamente.
 - [ ] Revisar o Markdown de saidas.md como texto e como documento renderizado, mantendo títulos, tabelas e exemplos legíveis para leitores de tela. Nenhuma informação essencial deve depender de cor, imagem ou emoji.
 - [ ] Conferir que nenhuma resposta ou fonte mostrada ao usuário inclui documento revogado. Sua presença nas evidências de P0–P2 continua correta porque o PDF pede o corpus completo.

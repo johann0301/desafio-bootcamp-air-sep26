@@ -19,6 +19,15 @@ RESPOSTA_NAO_ENCONTRADA = (
 def carregar_documentos(raiz: Path) -> pd.DataFrame:
     raiz = Path(raiz)
     documentos = pd.read_csv(raiz / "metadados.csv")
+    colunas_obrigatorias = ["doc_id", "titulo", "status", "arquivo"]
+    faltantes = sorted(set(colunas_obrigatorias) - set(documentos.columns))
+    if faltantes:
+        raise ValueError(
+            "metadados.csv sem colunas obrigatórias: " + ", ".join(faltantes)
+        )
+    if documentos[colunas_obrigatorias].isna().any().any():
+        raise ValueError("metadados.csv contém campos obrigatórios vazios.")
+
     indices_disponiveis = []
     textos = []
     avisos = []
@@ -37,6 +46,9 @@ def carregar_documentos(raiz: Path) -> pd.DataFrame:
     documentos = documentos.loc[indices_disponiveis].copy()
     documentos["texto"] = textos
     documentos.attrs["avisos_insumos"] = avisos
+    if documentos.empty:
+        detalhes = " ".join(avisos)
+        raise ValueError(f"nenhum Markdown legível. {detalhes}".strip())
     return documentos
 
 
@@ -159,6 +171,8 @@ def gerar_evidencia_p2(matriz_chunks) -> str:
 def preparar_dados(raiz: Path):
     documentos = carregar_documentos(raiz)
     chunks = criar_chunks(documentos)
+    if chunks.empty:
+        raise ValueError("nenhuma seção ## legível encontrada no corpus.")
     vetorizador, matriz_chunks = criar_indice(chunks)
     return documentos, chunks, vetorizador, matriz_chunks
 
@@ -450,7 +464,17 @@ def gerar_evidencia_p5(raiz: Path) -> str:
 
 def main(raiz: Path | None = None) -> None:
     raiz = Path(raiz) if raiz is not None else Path(__file__).resolve().parent
-    documentos, chunks, vetorizador, matriz_chunks = preparar_dados(raiz)
+    try:
+        documentos, chunks, vetorizador, matriz_chunks = preparar_dados(raiz)
+    except (OSError, UnicodeError, ValueError) as erro:
+        (raiz / "saidas.md").write_text(
+            "# Parte 0 — Setup e leitura do corpus\n\n"
+            f"Inconsistência nos insumos: {erro}\n"
+            "Sem dados suficientes para construir o índice; a execução foi interrompida.\n",
+            encoding="utf-8",
+        )
+        return
+
     partes = [
         gerar_evidencia_p0(documentos),
         gerar_evidencia_p1(chunks),
