@@ -89,7 +89,7 @@ def criar_chunks(documentos: pd.DataFrame) -> pd.DataFrame:
 
 def criar_indice(chunks: pd.DataFrame):
     vetorizador = TfidfVectorizer(lowercase=True, strip_accents="unicode")
-    # O título da seção ajuda a recuperar perguntas que a FAQ não repete no corpo.
+    # O nome da seção ajuda a encontrar respostas na FAQ.
     textos_indexados = chunks["secao"] + " " + chunks["texto"]
     matriz_chunks = vetorizador.fit_transform(textos_indexados)
     return vetorizador, matriz_chunks
@@ -186,7 +186,7 @@ def gerar_evidencia_p2(matriz_chunks) -> str:
     )
 
 
-# Reutiliza o mesmo vetorizador e a matriz entre perguntas da mesma execução.
+# Evita refazer o índice a cada pergunta.
 @lru_cache(maxsize=1)
 def preparar_dados(raiz: Path):
     documentos = carregar_documentos(raiz)
@@ -206,7 +206,7 @@ def buscar(pergunta: str, k: int = 3, *, raiz: Path | None = None) -> list[dict]
     vetor_pergunta = vetorizador.transform([pergunta])
     scores = cosine_similarity(vetor_pergunta, matriz_chunks).ravel()
 
-    # A vigência vem do CSV e é aplicada antes da seleção do top-K.
+    # Escolhe os melhores trechos apenas entre os vigentes.
     indices_vigentes = [
         indice for indice, status in enumerate(chunks["status"]) if status == "vigente"
     ]
@@ -242,7 +242,7 @@ def sem_suporte_lexical(
         vocabulario_vigente.update(analisar(chunk.secao + " " + chunk.texto))
     conhecidos = sum(termo in vocabulario_vigente for termo in termos)
     desconhecidos = len(termos) - conhecidos
-    # Uma palavra comum isolada não sustenta resposta sobre tema ausente.
+    # Recusa perguntas sem termos suficientes nos documentos vigentes.
     return conhecidos == 0 or (
         desconhecidos > 0 and (conhecidos < 2 or conhecidos < desconhecidos)
     )
@@ -253,7 +253,7 @@ def montar_fonte(chunk: dict, raiz: Path | None = None) -> str | None:
         f"{chunk['doc_id']} | {chunk['titulo']} | "
         f"Seção: {chunk['secao']}"
     )
-    # A FAQ indica a política de origem no próprio texto da seção.
+    # Algumas respostas da FAQ citam a política de origem.
     referencia = re.search(r"\bVeja a ([\w-]+)\b", chunk["texto"])
     if referencia is None:
         return fonte
