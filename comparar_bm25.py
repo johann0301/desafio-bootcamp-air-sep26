@@ -40,7 +40,7 @@ def buscar_bm25(
         return []
 
     scores = indice.get_scores(tokenizar(pergunta))
-    # Usa o mesmo corpus completo e a mesma regra de vigência da busca obrigatória.
+    # Aplica o mesmo filtro de vigência da busca TF-IDF.
     vigentes = [
         posicao for posicao, status in enumerate(chunks["status"])
         if status == "vigente"
@@ -98,10 +98,12 @@ def gerar_evidencia_stretch(raiz: Path) -> str:
     for linha in bm25.itertuples(index=False):
         status_base = base_por_id.loc[linha.pergunta_id, "status"]
         top1_base = base_por_id.loc[linha.pergunta_id, "doc_retornado_1"]
-        acerto = (
-            "não aplicável" if linha.doc_esperado == "nao_encontrado"
-            else "sim" if linha.doc_retornado_1 == linha.doc_esperado else "não"
-        )
+        if linha.doc_esperado == "nao_encontrado":
+            acerto = "não aplicável"
+        elif linha.doc_retornado_1 == linha.doc_esperado:
+            acerto = "sim"
+        else:
+            acerto = "não"
         linhas.append(
             f"| {linha.pergunta_id} | {linha.doc_esperado} | {top1_base} | "
             f"{linha.doc_retornado_1} | {linha.score:.2f} | "
