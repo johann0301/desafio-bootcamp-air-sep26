@@ -5,6 +5,15 @@ cada envio e outra transforma o lote completo em Parquet. As tabelas
 ficam no Glue Data Catalog e as consultas rodam no Athena, em `us-east-1`.
 Os resultados medidos estão em [saidas.md](saidas.md).
 
+## Custo estimado
+
+O cenário da [Parte 5](saidas.md#parte-5--custo-e-operação) ficou em
+**US$ 0,09 por mês** na AWS Pricing Calculator. Considerei 800 lotes
+de dez perguntas, com nove chamadas ao Nova Micro por lote, quatro
+cargas por mês e quatro consultas SQL por dia. Na execução do desafio
+rodei apenas um lote com geração. Os alertas de US$ 3 e US$ 4 no
+AWS Budgets avisam sobre os gastos, mas não bloqueiam os serviços.
+
 ## Reproduzir a carga
 
 1. Use a conta da turma e o bucket do projeto. O bucket tem os prefixos
@@ -39,9 +48,32 @@ de cada vez, primeiro o [catálogo](sql/01_catalogo.sql) e depois as
 a reutilização de resultados. O catálogo usa os caminhos conhecidos das
 duas partições. Se o esquema mudar, revise o SQL de criação.
 
+## Preparar o ambiente de testes
+
+Use Python 3.10 ou superior. Na raiz do repositório, crie o ambiente da
+Fase 2 uma vez. Com `uv`, os comandos no Linux são
+
+```bash
+uv venv --python 3.12 fase2/.venv
+uv pip install --python fase2/.venv/bin/python -r fase2/requirements.txt
+source fase2/.venv/bin/activate
+```
+
+Se preferir usar `venv` e `pip`, execute
+
+```bash
+python3 -m venv fase2/.venv
+source fase2/.venv/bin/activate
+python -m pip install -r fase2/requirements.txt
+```
+
+Nos próximos acessos, basta ativar o ambiente. Para executar os testes
+automatizados, use `python -m unittest discover -s fase2/tests -v`. Eles
+usam dados sintéticos e simulam as chamadas à AWS.
+
 ## Validar uma cópia da carga
 
-Use Python 3.10 ou superior. Na raiz do repositório, deixe o CSV original
+Na raiz do repositório, deixe o CSV original
 e a pasta `corpus/` do lote enviado. Baixe do S3 os três Parquet para
 uma pasta local, preservando esta estrutura.
 
@@ -56,9 +88,7 @@ Execute na raiz, com o ambiente virtual ativado. Substitua `/caminho/trusted`
 pelo caminho da cópia local.
 
 ```bash
-python -m pip install -r fase2/requirements.txt
 python fase2/src/p3/validar.py --raw . --trusted /caminho/trusted
-python -m unittest discover -s fase2/tests -v
 ```
 
 O validador encerra com código 1 quando encontra divergências. O padrão
@@ -72,7 +102,8 @@ Execute a partir da raiz, com Python 3.10 ou superior, as dependências de
 `fase2/requirements.txt` e a sessão temporária da conta da turma. A P4 usa
 `assistente.py`, o [módulo da Fase 2](src/p4/assistente_aws.py) e
 `perguntas_gabarito.csv`. Apenas `pergunta_id` e `pergunta` são necessários
-no CSV da avaliação. As políticas e seus metadados vêm do S3.
+no CSV da avaliação. Se ele estiver em outro diretório, informe a pasta
+com `--perguntas /caminho/da/pasta`. As políticas e seus metadados vêm do S3.
 
 Para conferir a recuperação e as fontes sem invocar o modelo, execute
 
@@ -91,7 +122,10 @@ O arquivo é criado sem sobrescrever um resultado anterior. Cada linha
 registra uma pergunta, as duas respostas, tempos, tokens e chamadas.
 Se a execução falhar, confira as linhas já geradas antes de iniciar
 outro lote. O comando não retoma automaticamente de onde parou.
-A versão com Bedrock mantém a busca, o limiar e a fonte da Fase 1.
+A versão com Bedrock mantém a busca e o limiar de 0,29 da Fase 1.
+Se a busca recusar, não há chamada. Quando o modelo responde
+`SEM_RESPOSTA`, o assistente devolve a mesma mensagem de recusa,
+com fonte `nenhuma`. Nesse caso a chamada já consumiu tokens.
 O modelo recebe somente a pergunta e o trecho selecionado, junto das
 instruções de resposta. Usei uma pasta temporária para reutilizar a busca
 original, o que exige ler o CSV e os Markdown do S3 a cada execução.
@@ -109,6 +143,7 @@ o console da AWS comigo. As verificações de cada etapa estão em
 | 2 | Converter para Parquet e consultar por SQL. | Conferi os arquivos baixados, as contagens do JOIN e os volumes medidos pelo Athena. |
 | 3 | Comparar a origem e o destino e testar falhas. | Validei uma cópia com uma seção duplicada e repeti após corrigir a cópia. |
 | 4 | Integrar a recuperação ao Nova Micro e medir a diferença entre as respostas. | Conferi as fontes antes da geração e comparei as dez respostas, os tokens, os tempos e a recusa da P10. |
+| 5 | Projetar o custo e localizar os registros de execução. | Conferi os seis serviços na calculadora e comparei as premissas com os tokens da P4 e os volumes lidos na P2. |
 
 Aceitei a sugestão de registrar manualmente as duas partições pelo SQL.
 Já conhecia o esquema e assim evitei uma execução de crawler. Em troca,
