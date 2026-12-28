@@ -476,3 +476,82 @@ por status permite pular a partição revogada nesse tipo de consulta.
 Pelos valores arredondados do console, o volume lido caiu cerca de 12,8%
 (0,58 KB). A medida é de leitura. Não estimei economia na fatura a partir
 dessa diferença.
+
+## Parte 3 — Qualidade e reconciliação
+
+### Origem e destino
+
+Em 28/12/2026, executei o [validador](src/p3/validar.py) localmente.
+Para representar `raw/`, usei o CSV e os 12 Markdown enviados na Parte 1.
+Conferi os tamanhos e os identificadores registrados na ingestão. Para
+`trusted/`, usei as cópias dos três Parquet que baixei do S3 na Parte 2,
+mantendo o caminho de cada partição. O teste retrata essa carga específica.
+Uma nova carga exige baixar os arquivos atualizados.
+
+O validador percorre as linhas dos Markdown para encontrar os títulos
+`## ` sem chamar a função de chunking da Lambda. Depois compara os
+valores de todas as colunas por documento, considerando também quantas
+vezes cada linha aparece. A mudança de ordem causada pelas partições
+não altera o resultado.
+
+### Quatro verificações
+
+| Verificação | documentos | chunks |
+| --- | --- | --- |
+| Contagem esperada e observada nas duas zonas | 12 de 12 | 46 de 46 |
+| Nulos e campos em branco na origem e no destino | 0 nulos e 0 em branco | 0 nulos e 0 em branco |
+| Chaves repetidas na origem e no destino | 0 por `doc_id` | 0 por `doc_id` e `secao` |
+| Esquema no destino | 7 colunas de texto na ordem do CSV | 3 colunas de texto no Parquet e `status` de texto na partição |
+
+As colunas são as mesmas registradas no catálogo da Parte 2. O par
+`doc_id` e `secao` distingue títulos como “Equipamento”, que aparece
+em duas políticas. Os totais esperados são parâmetros do teste para
+detectar também uma perda que afete as duas zonas ao mesmo tempo.
+
+### Reconciliação por documento
+
+| Documento | Docs raw | Docs trusted | Seções raw | Seções trusted | Resultado |
+| --- | ---: | ---: | ---: | ---: | --- |
+| FAQ-001 | 1 | 1 | 6 | 6 | Iguais |
+| POL-001 | 1 | 1 | 3 | 3 | Iguais |
+| POL-002 | 1 | 1 | 4 | 4 | Iguais |
+| POL-003 | 1 | 1 | 4 | 4 | Iguais |
+| POL-004 | 1 | 1 | 3 | 3 | Iguais |
+| POL-005 | 1 | 1 | 3 | 3 | Iguais |
+| POL-006 | 1 | 1 | 4 | 4 | Iguais |
+| POL-007 | 1 | 1 | 4 | 4 | Iguais |
+| POL-008 | 1 | 1 | 4 | 4 | Iguais |
+| POL-009 | 1 | 1 | 4 | 4 | Iguais |
+| POL-010 | 1 | 1 | 3 | 3 | Iguais |
+| POL-011 | 1 | 1 | 4 | 4 | Iguais |
+| **Total** | **12** | **12** | **46** | **46** | **Sem diferenças** |
+
+Os três trechos da POL-004 continuam na partição revogada. Isso explica
+por que o total reconciliado é 46 e a consulta restrita aos vigentes
+retornou 43. Não houve perda de seções na transformação.
+
+### Falha simulada e tratamento
+
+Em uma cópia temporária da partição vigente, dupliquei a linha da seção
+“Objetivo” da POL-001. O validador encerrou com código 1 e apontou a
+diferença no documento.
+
+```text
+trusted | linhas: 47 | nulos: 0 | vazios: 0 | chaves repetidas: 1
+POL-001 | 1 | 1 | 3 | 4 | seções divergentes
+```
+
+Conferi que todos os campos das duas linhas eram idênticos antes de usar
+`drop_duplicates()` na cópia. A nova validação terminou com código 0.
+Se o texto fosse diferente, seria necessário consultar o Markdown
+original antes de decidir qual versão manter. O validador só aponta
+a falha. Os arquivos no S3 permaneceram intactos.
+
+```text
+trusted | linhas: 46 | nulos: 0 | vazios: 0 | chaves repetidas: 0
+POL-001 | 1 | 1 | 3 | 3 | iguais
+```
+
+Os [testes automatizados](tests/test_qualidade.py) usam um lote sintético
+menor e cobrem duplicata e correção, ausência nas duas zonas, troca de
+texto com a mesma contagem, tipo incorreto, nulo e campo em branco.
