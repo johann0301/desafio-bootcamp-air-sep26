@@ -616,6 +616,12 @@ Em P08, a extrativa também ensina a abrir o chamado no portal de TI, enquanto
 a gerada só informa a condição de aprovação. A diferença importa se a pessoa
 precisa saber como agir. A avaliação vale para este lote e esta execução.
 
+Na revisão após o lote, simulei também um caso que não ocorreu nas dez
+perguntas. Se o modelo devolver `SEM_RESPOSTA` apesar do score suficiente,
+o script agora preserva o score, informa `nao_encontrado`, usa a mensagem
+padrão e registra os tokens da chamada. O [teste local](tests/test_assistente_aws.py)
+usa um modelo simulado. Os resultados abaixo são os da execução original.
+
 ### Saídas por pergunta
 
 #### P01
@@ -837,3 +843,63 @@ FONTE: nenhuma
 SCORE: 0.21
 STATUS: nao_encontrado
 ```
+
+## Parte 5 — Custo e operação
+
+### Estimativa mensal
+
+Em 28/12/2026, a [AWS Pricing Calculator](https://calculator.aws/) estimou
+**US$ 0,09 por mês** em `us-east-1`, com custo inicial de US$ 0,00.
+Esse é um cenário de uso repetido do assistente. A Parte 4 teve só nove
+chamadas reais. A estimativa não é o saldo da conta nem inclui impostos.
+
+| Serviço | Premissa usada na calculadora | US$ por mês |
+| --- | --- | ---: |
+| Amazon Bedrock | Nova Micro sob demanda na região, 1 chamada por minuto, 4 horas por dia, 30 dias. Média de 140 tokens de entrada e 23 de saída. | 0,06 |
+| Amazon Athena | 4 consultas SQL por dia, 10 MB por consulta. A calculadora considerou 122 consultas no mês. | 0,01 |
+| Amazon S3 | 0,01 GB em Standard, 1.000 operações de gravação ou listagem e 20.000 leituras por mês. | 0,01 |
+| AWS Lambda | 60 invocações mensais em x86 com 512 MB de memória, 512 MB temporários e 5 segundos cada, sem aplicar a faixa gratuita. | 0,00 |
+| Amazon CloudWatch | 0,01 GB de logs padrão por mês, com um mês de armazenamento na estimativa. | 0,01 |
+| AWS Glue Data Catalog | Até 10 objetos de catálogo e 1.000 solicitações por mês, sem crawler nem job de ETL. | 0,00 |
+
+Projetei 800 lotes de dez perguntas com o mesmo perfil da P4. Nove chamadas
+por lote dão 7.200 chamadas mensais. As médias arredondadas vieram de
+1.257 ÷ 9 e 204 ÷ 9. A projeção soma 1.008.000 tokens de entrada e
+165.600 de saída. O script carrega 13 objetos do S3 uma vez por lote,
+ou 10.400 leituras. Reservei margem para as demais leituras, gravações
+e resultados das consultas.
+
+Para a carga, considerei quatro envios mensais dos 13 arquivos e uma
+transformação a cada envio. São 56 execuções, arredondadas para 60.
+Usei os mesmos 512 MB e 5 segundos para ambas as funções por margem.
+Os grupos de logs retêm sete dias na AWS. A calculadora oferecia um mês
+ou nenhum armazenamento, então escolhi um mês.
+
+Valores de US$ 0,00 na tabela são arredondamentos. Só a computação do
+Lambda, por exemplo, deu 150 GB-segundo e cerca de US$ 0,0025. As duas
+leituras da Parte 2 ficaram abaixo do [mínimo de 10 MB por consulta do
+Athena](https://aws.amazon.com/athena/pricing/). Neste lote o filtro reduziu
+os bytes lidos, sem mudar o mínimo cobrado por consulta.
+
+O limite do desafio é de US$ 5 por mês. O orçamento da conta foi configurado
+com alertas de US$ 3 e US$ 4. Eles podem chegar com atraso e não interrompem
+a execução dos serviços. [Documentação do AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html).
+
+### Onde conferir as execuções
+
+| Componente | Registro disponível |
+| --- | --- |
+| IAM e teste de acesso da P0 | A negativa aparece no grupo do CloudWatch Logs `/aws/lambda/horizonte-fase2-ingestao`, com o ID registrado na Parte 0. |
+| S3 e ingestão | O mesmo grupo registra o arquivo, o ETag e o resultado de cada evento. Os JSONs persistem em `trusted/controle_ingestao/`. |
+| Transformação | CloudWatch Logs, grupo `/aws/lambda/horizonte-fase2-transformacao`. O resumo das contagens está no retorno da função. |
+| Glue Data Catalog e Athena | Histórico de consultas do Athena, grupo `primary`, para os comandos SQL e os volumes lidos. Resultados em `refined/athena/`. O catálogo foi criado por SQL, sem execução de crawler. |
+| Validação | Saída do terminal e mensagens de erro do validador local. As verificações e a simulação estão na Parte 3. |
+| Assistente e Bedrock | O terminal do CloudShell registrou os IDs, status e chamadas. O JSONL do lote contém respostas, tempos e uso de tokens. Os resultados foram transcritos na Parte 4. Não habilitei registro adicional de prompts no Bedrock. |
+
+### Recursos ao final dos testes
+
+Até esta revisão, nenhum recurso persistente da AWS foi excluído. O bucket,
+as duas funções, o gatilho, os papéis, os grupos de logs e as tabelas
+continuam disponíveis para conferência. O script descartou a cópia temporária
+do corpus ao terminar. A limpeza dos recursos da AWS e o registro do que foi
+removido ainda estão pendentes.
