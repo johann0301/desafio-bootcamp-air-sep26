@@ -388,3 +388,91 @@ A transformação usa os mesmos três caminhos a cada execução. No teste
 local com o S3 simulado, repetir a carga manteve três arquivos. Também
 simulei uma mudança de vigência no CSV. Quando todos os documentos
 ficaram vigentes, a partição revogada passou a ter zero linhas.
+
+### Catálogo no Glue e consultas no Athena
+
+Em 28/12/2026, usei o editor do Athena em `us-east-1`, no grupo
+`primary`, com o mecanismo v3 e a reutilização de resultados desativada.
+Configurei `s3://horizonte-fase2-desafio1-7c4b29/refined/athena/` como
+destino dos resultados. Isso mantém as saídas das consultas fora do
+gatilho de ingestão e dos diretórios que o Athena lê como tabelas.
+
+Executei os [comandos de criação](sql/01_catalogo.sql) no catálogo
+`AwsDataCatalog`. Como já conhecia os esquemas e os caminhos das duas
+partições, registrei as tabelas pelo SQL sem executar um crawler.
+Se surgir outro status, será necessário atualizar o registro de partições.
+
+| Tabela externa | Colunas do catálogo | Local no bucket |
+| --- | --- | --- |
+| `horizonte_fase2.documentos` | `doc_id, titulo, area_responsavel, vigencia_inicio, versao, status, arquivo`, todas `string` | `trusted/documentos/` |
+| `horizonte_fase2.chunks` | `doc_id, secao, texto` e a partição `status`, todas `string` | `trusted/chunks/` |
+
+O comando `SHOW PARTITIONS horizonte_fase2.chunks` retornou
+`status=revogada` e `status=vigente` na execução
+`164989d4-ee4c-428c-8c39-a82926599c84`.
+As [consultas](sql/02_consultas.sql) abaixo foram executadas separadamente.
+
+#### 1. Documentos por status
+
+```sql
+SELECT status, count(*) AS documentos
+FROM horizonte_fase2.documentos
+GROUP BY status
+ORDER BY status;
+```
+
+| status | documentos |
+| --- | ---: |
+| revogada | 1 |
+| vigente | 11 |
+
+O Athena leu 0,09 KB na execução `ae0e979d-f499-40a0-a97f-a95aa9623235`.
+
+#### 2. Documentos e seções vigentes por área
+
+```sql
+SELECT d.area_responsavel, count(DISTINCT d.doc_id) AS documentos,
+       count(*) AS trechos
+FROM horizonte_fase2.documentos d
+JOIN horizonte_fase2.chunks c ON c.doc_id = d.doc_id
+WHERE d.status = 'vigente' AND c.status = 'vigente'
+GROUP BY d.area_responsavel
+ORDER BY trechos DESC, d.area_responsavel;
+```
+
+| area_responsavel | documentos | trechos |
+| --- | ---: | ---: |
+| Pessoas e Cultura | 8 | 31 |
+| Compliance | 1 | 4 |
+| Financeiro | 1 | 4 |
+| Segurança da Informação | 1 | 4 |
+
+O Athena leu 0,58 KB na execução `1540e9bb-c4f2-461d-8658-7881b1ecf9dd`.
+Usei `DISTINCT` para contar cada documento uma vez, pois o JOIN produz uma
+linha por seção. O total foi de 11 documentos e 43 trechos vigentes.
+
+#### 3. Leitura com e sem filtro de partição
+
+```sql
+SELECT count(*) AS trechos, sum(length(texto)) AS caracteres
+FROM horizonte_fase2.chunks;
+```
+
+```sql
+SELECT count(*) AS trechos, sum(length(texto)) AS caracteres
+FROM horizonte_fase2.chunks
+WHERE status = 'vigente';
+```
+
+| Filtro | trechos | caracteres | Dados verificados | ID da execução |
+| --- | ---: | ---: | ---: | --- |
+| Sem filtro | 46 | 5.655 | 4,52 KB | `a3b21e7c-9be2-4d49-95a8-fed04f075227` |
+| Somente vigentes | 43 | 5.353 | 3,94 KB | `ff164df9-a0fa-46d1-abbf-7492b1921314` |
+
+Somei o tamanho dos textos para que as duas consultas lessem a mesma
+coluna de conteúdo. Só o filtro mudou. Os três trechos revogados somam
+302 caracteres. Como o assistente só usa documentos vigentes, separar
+por status permite pular a partição revogada nesse tipo de consulta.
+Pelos valores arredondados do console, o volume lido caiu cerca de 12,8%
+(0,58 KB). A medida é de leitura. Não estimei economia na fatura a partir
+dessa diferença.
