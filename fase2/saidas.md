@@ -199,3 +199,192 @@ O ETag do próprio JSON permaneceu `7f81040900a87540a2bbd4c3140e6c0d`.
 Como o caminho e o ETag do CSV eram iguais nos dois eventos, a Lambda
 usou a mesma chave de controle. A segunda execução preservou o registro
 original sem criar uma cópia.
+
+## Parte 2 — Catálogo e consultas
+
+### Permissões da transformação
+
+Criei o papel `horizonte-fase2-lambda-transformacao` para manter as permissões
+da transformação separadas das permissões de ingestão. A relação de confiança
+permite que apenas o serviço `lambda.amazonaws.com` assuma o papel.
+
+Conferi no IAM a política em linha [horizonte-transformacao-parquet](infra/lambda-transformacao.json).
+
+| Permissão | Finalidade |
+| --- | --- |
+| `s3:GetObject` | Ler `raw/metadados.csv` e os arquivos `.md` de `raw/corpus/` indicados pelo CSV. |
+| `s3:PutObject` | Gravar `documentos.parquet` em `trusted/documentos/` e um `chunks.parquet` em cada partição de `trusted/chunks/` (`status=vigente` e `status=revogada`). |
+| `logs:CreateLogStream` | Criar fluxos no grupo `/aws/lambda/horizonte-fase2-transformacao` em `us-east-1`. |
+| `logs:PutLogEvents` | Registrar os eventos da execução nesses fluxos. |
+
+A política não concede exclusão de objetos nem escrita na zona `raw/` ou nos
+registros de `trusted/controle_ingestao/`. O grupo de logs precisa existir
+antes da primeira execução, pois o papel não tem `logs:CreateLogGroup`.
+
+### Simulação de permissões no IAM
+
+Selecionei o papel da transformação no simulador do IAM. A sessão expirou
+na primeira tentativa (`All OAuth retries failed.`). Após entrar novamente
+pelo portal da turma, repeti a simulação com os seguintes resultados.
+
+| Ação simulada | Recurso | Resultado |
+| --- | --- | --- |
+| `s3:GetObject` | `raw/metadados.csv` e `raw/corpus/POL-002_ferias.md` | Permitido para ambos |
+| `s3:PutObject` | `trusted/documentos/documentos.parquet` | Permitido |
+| `s3:PutObject` | `chunks.parquet` nas partições `status=vigente` e `status=revogada` | Permitido para ambas |
+| `logs:CreateLogStream` e `logs:PutLogEvents` | Fluxo de teste `simulacao-p2` no grupo da transformação | Permitido para ambas |
+| `s3:PutObject` | `raw/metadados.csv` | Negado implicitamente |
+| `s3:PutObject` | JSON de controle do CSV da Parte 1 em `trusted/controle_ingestao/` | Negado implicitamente |
+
+Nas duas negativas, o IAM não encontrou uma permissão de escrita para o
+objeto indicado. O simulador avaliou a política sem gravar arquivos no S3
+nem criar fluxos no CloudWatch.
+
+### Grupo de logs da transformação
+
+Criei o grupo `/aws/lambda/horizonte-fase2-transformacao` no CloudWatch
+em `us-east-1`, na classe Padrão. Configurei a retenção de **7 dias** e
+confirmei que o console exibe `1 semana` nos detalhes do grupo.
+
+O nome do grupo e a região correspondem ao recurso definido na política
+da transformação. Isso permite manter o papel sem `logs:CreateLogGroup`.
+
+### Configuração da Lambda de transformação
+
+Criei a função `horizonte-fase2-transformacao` em `us-east-1` e conferi
+as configurações no console da AWS.
+
+| Configuração | Valor |
+| --- | --- |
+| Runtime e arquitetura | Python 3.14 em `x86_64` |
+| Camada da AWS | `AWSSDKPandas-Python314`, versão 12 (AWS SDK for pandas 3.18.0) |
+| Ponto de entrada | `lambda_function.lambda_handler` |
+| Memória | 512 MB |
+| Tempo limite por execução | 30 segundos |
+| Papel de execução | `horizonte-fase2-lambda-transformacao` |
+| Grupo de logs | `/aws/lambda/horizonte-fase2-transformacao` |
+
+Deixei a função sem gatilhos para iniciar a transformação manualmente
+com o conjunto completo de arquivos em `raw/`. O gatilho da Parte 1
+continua responsável por registrar cada arquivo que chega.
+
+### Teste de Parquet em memória
+
+Em 28/12/2026, executei o [teste de Parquet](src/p2/teste_parquet.py)
+como `lambda_function.py` na aba **Testar** da Lambda de transformação.
+Usei dois registros fictícios, um vigente e um revogado. O teste gerou
+o Parquet em memória, leu os bytes de volta e comparou as duas tabelas
+com `pd.testing.assert_frame_equal`. Os valores, as colunas e os tipos
+foram preservados, inclusive os acentos em “Férias” e “Revisão”.
+
+```json
+{
+  "resultado": "dados iguais",
+  "linhas": 2,
+  "bytes_parquet": 2191,
+  "pandas": "3.1.0",
+  "pyarrow": "24.0.0"
+}
+```
+
+A execução `a5bd0c3e-92e6-4a88-83c4-e77921f2c486` usou no máximo
+183 MB dos 512 MB configurados. A inicialização levou 2.809,70 ms
+e a execução, 503,34 ms. O teste não leu nem gravou objetos no S3.
+
+### Leitura do CSV e dos Markdown no S3
+
+Em 28/12/2026, executei a [Lambda de transformação](src/p2/lambda_function.py)
+pela aba **Testar**, em modo síncrono, com o evento abaixo.
+
+```json
+{"bucket": "horizonte-fase2-desafio1-7c4b29"}
+```
+
+A função leu `raw/metadados.csv` com Boto3 e pandas. Conferiu que os
+IDs e nomes de arquivo eram únicos e estavam preenchidos. Para cada
+linha, abriu o Markdown indicado pela coluna `arquivo` em `raw/corpus/`
+e verificou se havia texto em UTF-8. A contagem por vigência veio da
+coluna `status`.
+
+```json
+{
+  "documentos": 12,
+  "arquivos_lidos": 12,
+  "bytes_markdown": 9359,
+  "por_status": {"vigente": 11, "revogada": 1}
+}
+```
+
+Os 12 arquivos somaram os mesmos 9.359 bytes registrados na ingestão.
+A execução `44633491-6883-4305-941f-bec97bcda690` levou 890,75 ms
+após a inicialização e usou no máximo 220 MB dos 512 MB disponíveis.
+Esta etapa fez apenas leituras no S3.
+
+### Chunking por seção na Lambda
+
+Em 28/12/2026, executei a [função de transformação](src/p2/lambda_function.py)
+com o mesmo evento do teste de leitura. A função separou os 12 Markdown
+por títulos de nível 2 (`## `) e ignorou o cabeçalho de cada documento.
+Cada linha de `chunks` contém `doc_id`, `secao`, `texto` e `status`.
+O texto vai até o próximo título de nível 2 ou o fim do arquivo.
+O ID e o status vêm do CSV.
+
+Na execução `53d4790e-7736-4fea-a24f-56d84a0eb188`, a Lambda gerou
+**46 chunks em memória**, dos quais 43 vigentes e 3 revogados. A contagem
+por documento coincidiu com a da Fase 1.
+
+| Documento | Status no CSV | Chunks |
+| --- | --- | ---: |
+| POL-001 | vigente | 3 |
+| POL-002 | vigente | 4 |
+| POL-003 | vigente | 4 |
+| POL-004 | revogada | 3 |
+| POL-005 | vigente | 3 |
+| POL-006 | vigente | 4 |
+| POL-007 | vigente | 4 |
+| POL-008 | vigente | 4 |
+| POL-009 | vigente | 4 |
+| POL-010 | vigente | 3 |
+| POL-011 | vigente | 4 |
+| FAQ-001 | vigente | 6 |
+
+No teste local com o S3 simulado, comparei as quatro colunas de cada
+trecho com o resultado da Fase 1. As 46 linhas coincidiram. Na AWS,
+esta execução leu os arquivos de `raw/` e retornou as contagens sem
+gravar objetos no S3.
+
+### Gravação das tabelas em Parquet
+
+Em 28/12/2026, executei a Lambda `horizonte-fase2-transformacao` com o
+mesmo evento de leitura. Antes do primeiro envio, a função gerou os três
+arquivos com PyArrow, leu cada um em memória e comparou os dados com
+os DataFrames de origem. A execução `3a280cdb-effc-4165-875e-7139d55d14d1`
+terminou com sucesso. Foram 1.159,03 ms de execução depois da inicialização
+e 226 MB de memória no pico.
+
+| Objeto no S3 | Linhas | Bytes |
+| --- | ---: | ---: |
+| `trusted/documentos/documentos.parquet` | 12 | 5.384 |
+| `trusted/chunks/status=vigente/chunks.parquet` | 43 | 7.331 |
+| `trusted/chunks/status=revogada/chunks.parquet` | 3 | 2.960 |
+
+A tabela `documentos` mantém as sete colunas de texto do CSV, na ordem
+`doc_id`, `titulo`, `area_responsavel`, `vigencia_inicio`, `versao`,
+`status` e `arquivo`. Mantive a versão como texto para preservar valores
+como `2.0`.
+
+Em `chunks`, cada arquivo contém `doc_id`, `secao` e `texto`. A quarta
+coluna, `status`, vem do caminho da partição. As quatro são de texto.
+A escolha de `status` permite consultar só os trechos vigentes usados
+pelo assistente e manter os revogados separados para conferência.
+
+Conferi os três objetos no console do S3, baixei os Parquet e li os
+arquivos com PyArrow. As 12 linhas de `documentos` coincidiram com o
+CSV. Ao ler as partições pelo padrão Hive, as 46 linhas de `chunks`
+coincidiram com as quatro colunas correspondentes da Fase 1. Os três
+trechos da POL-004 estavam apenas em `status=revogada/`.
+
+A transformação usa os mesmos três caminhos a cada execução. No teste
+local com o S3 simulado, repetir a carga manteve três arquivos. Também
+simulei uma mudança de vigência no CSV. Quando todos os documentos
+ficaram vigentes, a partição revogada passou a ter zero linhas.
