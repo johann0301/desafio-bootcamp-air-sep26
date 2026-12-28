@@ -57,6 +57,16 @@ class TesteAssistenteAWS(unittest.TestCase):
         self.assertEqual(resposta["fonte"], "nenhuma")
         self.assertEqual(resposta["resposta"], assistente.RESPOSTA_NAO_ENCONTRADA)
 
+    def test_modelo_sem_resposta_preserva_score_e_contabiliza_a_chamada(self):
+        pergunta = "Solicite férias com 30 dias de antecedência."
+        referencia = assistente.responder(pergunta, raiz=self.raiz)
+        self.modelo.converse.return_value["output"]["message"]["content"] = [
+            {"text": "SEM_RESPOSTA."}
+        ]
+        resposta, uso = aws.responder(pergunta, self.raiz, self.modelo)
+        self.assertEqual(resposta, assistente.resposta_nao_encontrada(pergunta, referencia["score"]))
+        self.assertEqual(uso, {"entrada": 100, "saida": 12, "chamadas": 1})
+
     def test_resposta_interrompida_nao_e_publicada(self):
         self.modelo.converse.return_value["stopReason"] = "max_tokens"
         with self.assertRaisesRegex(RuntimeError, "max_tokens"):

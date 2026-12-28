@@ -70,8 +70,9 @@ def responder(pergunta, raiz, bedrock):
     if not texto:
         raise ValueError("O modelo retornou uma resposta vazia.")
     if texto.rstrip(".").upper() == "SEM_RESPOSTA":
-        raise ValueError("O modelo se absteve apesar da busca. Revise o trecho antes de continuar.")
-    resposta["resposta"] = texto
+        resposta = base.resposta_nao_encontrada(pergunta, resposta["score"])
+    else:
+        resposta["resposta"] = texto
     uso = resultado["usage"]
     return resposta, {"entrada": uso["inputTokens"], "saida": uso["outputTokens"], "chamadas": 1}
 
@@ -101,7 +102,7 @@ def main():
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bucket", required=True)
-    parser.add_argument("--perguntas", type=Path, default=Path("."))
+    parser.add_argument("--perguntas", type=Path, default=Path("."), help="Pasta de perguntas_gabarito.csv")
     parser.add_argument("--saida", type=Path, default=Path("comparacao.jsonl"))
     parser.add_argument("--gerar", action="store_true", help="Autoriza a avaliação com Bedrock")
     args = parser.parse_args()
