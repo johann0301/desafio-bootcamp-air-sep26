@@ -5,9 +5,15 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import pandas as pd
+import pyarrow.parquet as pq
 
 
 VALIDADOR = Path(__file__).resolve().parents[1] / "src/p3/validar.py"
+
+
+def ler_arquivo(caminho):
+    # Lê só as colunas gravadas, sem acrescentar o status da pasta.
+    return pq.ParquetFile(caminho).read().to_pandas()
 
 
 class TesteQualidade(unittest.TestCase):
@@ -54,7 +60,7 @@ class TesteQualidade(unittest.TestCase):
         return resultado.stdout + resultado.stderr
 
     def test_duplicata_e_correcao(self):
-        dados = pd.read_parquet(self.vigentes)
+        dados = ler_arquivo(self.vigentes)
         duplicado = pd.concat([dados, dados], ignore_index=True)
         duplicado.to_parquet(self.vigentes, index=False)
         self.assertIn("chaves repetidas: 1", self.validar(1))
@@ -63,11 +69,11 @@ class TesteQualidade(unittest.TestCase):
 
     def test_ausencia_nas_duas_zonas(self):
         self.salvar_documentos(self.docs.iloc[:1])
-        pd.read_parquet(self.revogadas).iloc[:0].to_parquet(self.revogadas, index=False)
+        ler_arquivo(self.revogadas).iloc[:0].to_parquet(self.revogadas, index=False)
         self.assertIn("Esperado 2, obtido 1", self.validar(1))
 
     def test_divergencia_com_mesma_contagem(self):
-        dados = pd.read_parquet(self.vigentes)
+        dados = ler_arquivo(self.vigentes)
         dados.loc[0, "texto"] = "Outro texto."
         dados.to_parquet(self.vigentes, index=False)
         self.assertIn("seções divergentes", self.validar(1))
