@@ -66,6 +66,36 @@ do lote é 12 documentos e 46 seções. Para outro lote, use `--documentos`
 e `--secoes` com os totais esperados da origem. Os testes de falhas usam
 dados sintéticos em pastas temporárias.
 
+## Comparar a busca extrativa com o Bedrock
+
+Execute a partir da raiz, com Python 3.10 ou superior, as dependências de
+`fase2/requirements.txt` e a sessão temporária da conta da turma. A P4 usa
+`assistente.py`, o [módulo da Fase 2](src/p4/assistente_aws.py) e
+`perguntas_gabarito.csv`. Apenas `pergunta_id` e `pergunta` são necessários
+no CSV da avaliação. As políticas e seus metadados vêm do S3.
+
+Para conferir a recuperação e as fontes sem invocar o modelo, execute
+
+```bash
+python -m fase2.src.p4.assistente_aws --bucket horizonte-fase2-desafio1-7c4b29
+```
+
+Para executar o lote com o modelo regional `amazon.nova-micro-v1:0`,
+confira o acesso em `us-east-1` e o orçamento. Esta opção gera custo.
+
+```bash
+python -m fase2.src.p4.assistente_aws --bucket horizonte-fase2-desafio1-7c4b29 --gerar --saida comparacao.jsonl
+```
+
+O arquivo é criado sem sobrescrever um resultado anterior. Cada linha
+registra uma pergunta, as duas respostas, tempos, tokens e chamadas.
+Se a execução falhar, confira as linhas já geradas antes de iniciar
+outro lote. O comando não retoma automaticamente de onde parou.
+A versão com Bedrock mantém a busca, o limiar e a fonte da Fase 1.
+O modelo recebe somente a pergunta e o trecho selecionado, junto das
+instruções de resposta. Usei uma pasta temporária para reutilizar a busca
+original, o que exige ler o CSV e os Markdown do S3 a cada execução.
+
 ## Como usei IA
 
 Usei o Codex para revisar o plano, escrever e testar o código e operar
@@ -78,6 +108,7 @@ o console da AWS comigo. As verificações de cada etapa estão em
 | 1 | Evitar duplicatas em reenvios. | Reenviei o CSV e conferi que o total de registros continuou em 13. |
 | 2 | Converter para Parquet e consultar por SQL. | Conferi os arquivos baixados, as contagens do JOIN e os volumes medidos pelo Athena. |
 | 3 | Comparar a origem e o destino e testar falhas. | Validei uma cópia com uma seção duplicada e repeti após corrigir a cópia. |
+| 4 | Integrar a recuperação ao Nova Micro e medir a diferença entre as respostas. | Conferi as fontes antes da geração e comparei as dez respostas, os tokens, os tempos e a recusa da P10. |
 
 Aceitei a sugestão de registrar manualmente as duas partições pelo SQL.
 Já conhecia o esquema e assim evitei uma execução de crawler. Em troca,

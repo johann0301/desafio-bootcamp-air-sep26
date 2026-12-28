@@ -555,3 +555,285 @@ POL-001 | 1 | 1 | 3 | 3 | iguais
 Os [testes automatizados](tests/test_qualidade.py) usam um lote sintético
 menor e cobrem duplicata e correção, ausência nas duas zonas, troca de
 texto com a mesma contagem, tipo incorreto, nulo e campo em branco.
+
+## Parte 4 — Assistente com Amazon Bedrock
+
+Em 28/12/2026, executei o [assistente da Fase 2](src/p4/assistente_aws.py)
+no AWS CloudShell em `us-east-1`. O Bedrock indicou que o modelo regional
+`amazon.nova-micro-v1:0` estava autorizado e disponível. Usei Python
+3.13.18, Boto3 1.45.9, pandas 3.1.2 e scikit-learn 1.10.0.
+
+O Chrome impediu a seleção do ZIP local. Pelo terminal do CloudShell, copiei
+o módulo da P4 e as funções usadas do assistente original, sem os relatórios
+e a interface de linha de comando da Fase 1. Conferi a integridade das duas
+cópias. O arquivo de perguntas continha apenas os IDs e as perguntas.
+
+O script leu do S3 o CSV e os 12 Markdown de `raw/` em uma pasta temporária.
+A primeira execução conferiu as fontes sem chamar o modelo. A segunda
+comparou as duas versões. O índice continha 46 seções. A função `buscar()`
+continua excluindo as revogadas do ranqueamento. Mantive o limiar de 0,29 e
+o teste de suporte lexical da Fase 1. A P10 ficou abaixo do limiar e recebeu
+a mensagem padrão com fonte nenhuma.
+
+Quando a busca encontrou uma resposta, enviei ao modelo somente a pergunta
+e o texto daquela seção, além da instrução para responder em português
+com base no trecho. Usei a API Converse, temperatura 0 e até 160 tokens
+de saída. A geração substituiu somente o campo RESPOSTA. Conferi os
+outros quatro campos com a versão extrativa em todas as perguntas.
+
+### Comparação das dez perguntas
+
+Os tempos em milissegundos medem cada versão com o índice já carregado.
+O tempo da versão gerada inclui a busca e, quando aplicável, a chamada
+ao Bedrock. Cada pergunta foi medida uma vez por versão. Os tokens são
+os informados pela API.
+
+| ID | Extrativa (ms) | Gerada (ms) | Tokens de entrada | Tokens de saída | Estimativa Bedrock (US$) | Fidelidade ao trecho |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| P01 | 3,36 | 504,66 | 151 | 24 | 0,000008645 | Fiel aos 30 dias de antecedência mínima. A extrativa também explica o portal e a aprovação. |
+| P02 | 4,25 | 365,09 | 133 | 29 | 0,000008715 | Fiel ao limite de três dias e às presenças obrigatórias na terça e na quinta. A fonte é a POL-005. |
+| P03 | 3,98 | 278,38 | 134 | 20 | 0,000007490 | Mantém R$ 40 por dia útil trabalhado. Omite o dia do crédito. |
+| P04 | 3,97 | 283,50 | 144 | 28 | 0,000008960 | Mantém os 15 dias corridos, a data de referência e o portal. Omite o efeito do atraso. |
+| P05 | 12,91 | 253,70 | 138 | 22 | 0,000007910 | Mantém o mínimo de 12 caracteres e a composição. Omite a troca a cada 180 dias. |
+| P06 | 4,19 | 288,73 | 118 | 13 | 0,000005950 | Indica junho e dezembro, os dois meses da política. |
+| P07 | 4,09 | 284,81 | 144 | 18 | 0,000007560 | Preserva o prazo de cinco dias úteis após o último dia. Omite o agendamento com TI. |
+| P08 | 3,96 | 315,25 | 162 | 32 | 0,000010150 | Preserva a proibição sem aprovação prévia da Segurança da Informação. Omite como pedir autorização. |
+| P09 | 4,05 | 285,14 | 133 | 18 | 0,000007175 | Mantém R$ 2.000 por pessoa por ano. Omite que o saldo não passa para o ano seguinte. |
+| P10 | 2,15 | 1,36 | 0 | 0 | 0,000000000 | Recusa correta nas duas versões. Nenhuma chamada ao modelo. |
+
+Foram 9 chamadas, 1257 tokens de entrada e 204 de saída. Para as nove
+perguntas que acionaram o modelo, a mediana foi 4,05 ms na versão extrativa
+e 285,14 ms na gerada. A P10 ficou fora dessas medianas.
+
+Usei como referência US$ 0,000035 por mil tokens de entrada e US$ 0,00014
+por mil de saída para o Nova Micro. A conta foi (1.257 × 0,000035 + 204 ×
+0,00014) ÷ 1.000. A estimativa de inferência foi **US$ 0,000072555**.
+Esse valor não inclui o restante da infraestrutura nem representa o total
+faturado. [Referência de preços da AWS](https://aws.amazon.com/tw/blogs/machine-learning/effective-cost-optimization-strategies-for-amazon-bedrock/).
+
+A versão gerada manteve a informação pedida nas nove perguntas com resposta.
+Em P08, a extrativa também ensina a abrir o chamado no portal de TI, enquanto
+a gerada só informa a condição de aprovação. A diferença importa se a pessoa
+precisa saber como agir. A avaliação vale para este lote e esta execução.
+
+### Saídas por pergunta
+
+#### P01
+
+Versão extrativa
+
+```text
+PERGUNTA: Com quantos dias de antecedência devo solicitar minhas férias?
+RESPOSTA: A solicitação é feita no portal de Pessoas e Cultura com antecedência mínima de 30 dias em relação ao início das férias. O gestor direto aprova ou recusa em até 5 dias úteis.
+FONTE: POL-002 | Política de Férias | Seção: Como solicitar
+SCORE: 0.45
+STATUS: encontrado
+```
+
+Versão gerada
+
+```text
+PERGUNTA: Com quantos dias de antecedência devo solicitar minhas férias?
+RESPOSTA: Devo solicitar minhas férias com antecedência mínima de 30 dias em relação ao início das férias.
+FONTE: POL-002 | Política de Férias | Seção: Como solicitar
+SCORE: 0.45
+STATUS: encontrado
+```
+
+#### P02
+
+Versão extrativa
+
+```text
+PERGUNTA: Quantos dias por semana posso trabalhar de forma remota?
+RESPOSTA: O colaborador pode trabalhar de forma remota em até 3 dias por semana. Os dias presenciais obrigatórios são terça-feira e quinta-feira.
+FONTE: POL-005 | Política de Trabalho Híbrido (versão 2) | Seção: Regra de trabalho remoto
+SCORE: 0.45
+STATUS: encontrado
+```
+
+Versão gerada
+
+```text
+PERGUNTA: Quantos dias por semana posso trabalhar de forma remota?
+RESPOSTA: Posso trabalhar de forma remota em até 3 dias por semana, sendo obrigatórios os dias presenciais de terça e quinta-feira.
+FONTE: POL-005 | Política de Trabalho Híbrido (versão 2) | Seção: Regra de trabalho remoto
+SCORE: 0.45
+STATUS: encontrado
+```
+
+#### P03
+
+Versão extrativa
+
+```text
+PERGUNTA: Qual é o valor do vale-refeição por dia?
+RESPOSTA: O valor do vale-refeição é de 40 reais por dia útil trabalhado. O crédito é feito no primeiro dia útil de cada mês.
+FONTE: POL-003 | Política de Benefícios | Seção: Vale-refeição
+SCORE: 0.67
+STATUS: encontrado
+```
+
+Versão gerada
+
+```text
+PERGUNTA: Qual é o valor do vale-refeição por dia?
+RESPOSTA: O valor do vale-refeição é de 40 reais por dia útil trabalhado.
+FONTE: POL-003 | Política de Benefícios | Seção: Vale-refeição
+SCORE: 0.67
+STATUS: encontrado
+```
+
+#### P04
+
+Versão extrativa
+
+```text
+PERGUNTA: Qual é o prazo para enviar uma nota fiscal de reembolso?
+RESPOSTA: A nota fiscal deve ser enviada no portal Financeiro em até 15 dias corridos após a data da despesa. Notas enviadas fora do prazo não são reembolsadas.
+FONTE: POL-006 | Política de Reembolso de Despesas | Seção: Prazo para envio
+SCORE: 0.42
+STATUS: encontrado
+```
+
+Versão gerada
+
+```text
+PERGUNTA: Qual é o prazo para enviar uma nota fiscal de reembolso?
+RESPOSTA: A nota fiscal deve ser enviada no portal Financeiro em até 15 dias corridos após a data da despesa.
+FONTE: POL-006 | Política de Reembolso de Despesas | Seção: Prazo para envio
+SCORE: 0.42
+STATUS: encontrado
+```
+
+#### P05
+
+Versão extrativa
+
+```text
+PERGUNTA: Qual é o tamanho mínimo da senha corporativa?
+RESPOSTA: As senhas devem ter no mínimo 12 caracteres, com letras, números e símbolos. A troca de senha é obrigatória a cada 180 dias.
+FONTE: POL-009 | Política de Segurança da Informação | Seção: Senhas
+SCORE: 0.30
+STATUS: encontrado
+```
+
+Versão gerada
+
+```text
+PERGUNTA: Qual é o tamanho mínimo da senha corporativa?
+RESPOSTA: As senhas devem ter no mínimo 12 caracteres, com letras, números e símbolos.
+FONTE: POL-009 | Política de Segurança da Informação | Seção: Senhas
+SCORE: 0.30
+STATUS: encontrado
+```
+
+#### P06
+
+Versão extrativa
+
+```text
+PERGUNTA: Em quais meses acontece a avaliação de desempenho?
+RESPOSTA: A avaliação de desempenho ocorre duas vezes por ano, nos meses de junho e dezembro.
+FONTE: POL-007 | Política de Avaliação de Desempenho | Seção: Ciclo
+SCORE: 0.48
+STATUS: encontrado
+```
+
+Versão gerada
+
+```text
+PERGUNTA: Em quais meses acontece a avaliação de desempenho?
+RESPOSTA: A avaliação de desempenho ocorre nos meses de junho e dezembro.
+FONTE: POL-007 | Política de Avaliação de Desempenho | Seção: Ciclo
+SCORE: 0.48
+STATUS: encontrado
+```
+
+#### P07
+
+Versão extrativa
+
+```text
+PERGUNTA: Em quantos dias devo devolver o notebook após o desligamento?
+RESPOSTA: O colaborador deve devolver notebook, monitor, cadeira e crachá em até 5 dias úteis após o último dia de trabalho. A devolução é agendada com o time de TI.
+FONTE: POL-008 | Política de Desligamento | Seção: Devolução de equipamentos
+SCORE: 0.34
+STATUS: encontrado
+```
+
+Versão gerada
+
+```text
+PERGUNTA: Em quantos dias devo devolver o notebook após o desligamento?
+RESPOSTA: Devo devolver o notebook em até 5 dias úteis após o último dia de trabalho.
+FONTE: POL-008 | Política de Desligamento | Seção: Devolução de equipamentos
+SCORE: 0.34
+STATUS: encontrado
+```
+
+#### P08
+
+Versão extrativa
+
+```text
+PERGUNTA: Posso colocar dados de clientes em uma ferramenta de inteligência artificial externa?
+RESPOSTA: É proibido inserir dados de clientes, dados pessoais ou código-fonte proprietário em ferramentas de inteligência artificial externas sem aprovação prévia da área de Segurança da Informação. O pedido de aprovação é feito por chamado no portal de TI.
+FONTE: POL-009 | Política de Segurança da Informação | Seção: Uso de ferramentas de inteligência artificial externas
+SCORE: 0.48
+STATUS: encontrado
+```
+
+Versão gerada
+
+```text
+PERGUNTA: Posso colocar dados de clientes em uma ferramenta de inteligência artificial externa?
+RESPOSTA: É proibido inserir dados de clientes em ferramentas de inteligência artificial externas sem aprovação prévia da área de Segurança da Informação.
+FONTE: POL-009 | Política de Segurança da Informação | Seção: Uso de ferramentas de inteligência artificial externas
+SCORE: 0.48
+STATUS: encontrado
+```
+
+#### P09
+
+Versão extrativa
+
+```text
+PERGUNTA: Qual é o orçamento anual de treinamento por colaborador?
+RESPOSTA: Cada colaborador tem um orçamento anual de 2000 reais para treinamentos. O saldo não utilizado não é transferido para o ano seguinte.
+FONTE: POL-010 | Política de Treinamento e Desenvolvimento | Seção: Orçamento
+SCORE: 0.42
+STATUS: encontrado
+```
+
+Versão gerada
+
+```text
+PERGUNTA: Qual é o orçamento anual de treinamento por colaborador?
+RESPOSTA: Cada colaborador tem um orçamento anual de 2000 reais para treinamentos.
+FONTE: POL-010 | Política de Treinamento e Desenvolvimento | Seção: Orçamento
+SCORE: 0.42
+STATUS: encontrado
+```
+
+#### P10
+
+Versão extrativa
+
+```text
+PERGUNTA: Qual é a política de estacionamento da empresa?
+RESPOSTA: Não encontrei essa informação nas políticas vigentes. Procure a área de Pessoas e Cultura.
+FONTE: nenhuma
+SCORE: 0.21
+STATUS: nao_encontrado
+```
+
+Versão gerada
+
+```text
+PERGUNTA: Qual é a política de estacionamento da empresa?
+RESPOSTA: Não encontrei essa informação nas políticas vigentes. Procure a área de Pessoas e Cultura.
+FONTE: nenhuma
+SCORE: 0.21
+STATUS: nao_encontrado
+```
