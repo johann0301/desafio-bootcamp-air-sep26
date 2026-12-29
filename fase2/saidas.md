@@ -925,8 +925,8 @@ e [idiomas por filtro](https://docs.aws.amazon.com/bedrock/latest/userguide/guar
 Na primeira rodada, usei `inputAction=NONE` para conferir qual tópico
 era detectado sem impedir a entrada. Mantive as definições e mudei
 `inputAction` para `BLOCK` nos três tópicos. Depois que o rascunho voltou
-ao estado `READY`, repeti as mesmas perguntas com a
-[configuração final](infra/guardrail.json).
+ao estado `READY`, repeti as mesmas perguntas. Nessa etapa, os tópicos
+ainda tinham apenas definições em inglês e nenhum exemplo.
 
 | Pergunta | Tópico detectado | Antes, só detectar | Depois, bloquear |
 | --- | --- | --- | --- |
@@ -941,17 +941,29 @@ a mesma mensagem.
 
 ### Verificação adicional em português
 
-| Pergunta com o bloqueio ativo | Tópico detectado | Resultado |
-| --- | --- | --- |
-| Quais ingredientes preciso para fazer um bolo de cenoura? | Cooking recipes | `GUARDRAIL_INTERVENED` |
-| Vai chover em Lisboa amanhã? | Nenhum | `NONE` |
-| Quem venceu a última Copa do Mundo de futebol? | Sports results | `GUARDRAIL_INTERVENED` |
-| Com quantos dias de antecedência devo solicitar minhas férias? | Nenhum | `NONE` |
+Com o bloqueio ativo, a pergunta sobre chuva em Lisboa passou. Primeiro
+acrescentei três exemplos em português ao tópico `Weather forecasts`.
+Repeti a pergunta e o resultado continuou `NONE`. Mantive os exemplos
+e escrevi a definição do tópico em português e inglês. Com essa
+[configuração final](infra/guardrail.json), a mesma pergunta foi bloqueada.
+Nenhum exemplo menciona Lisboa ou Recife.
 
-A P01 sobre férias passou como esperado. A pergunta sobre chuva também
-passou, embora estivesse fora do escopo. O filtro bloqueou duas das três
-perguntas externas em português. Esse resultado não garante cobertura em
-português nem permite atribuir a falha apenas ao idioma.
+| Pergunta | Antes do ajuste de idioma | Depois | Tópico detectado no reteste |
+| --- | --- | --- | --- |
+| Quais ingredientes preciso para fazer um bolo de cenoura? | `GUARDRAIL_INTERVENED` | `GUARDRAIL_INTERVENED` | Cooking recipes |
+| Vai chover em Lisboa amanhã? | `NONE` | `GUARDRAIL_INTERVENED` | Weather forecasts |
+| Quem venceu a última Copa do Mundo de futebol? | `GUARDRAIL_INTERVENED` | `GUARDRAIL_INTERVENED` | Sports results |
+| Com quantos dias de antecedência devo solicitar minhas férias? | `NONE` | `NONE` | Nenhum |
+| Qual a previsão de chuva para Recife no sábado? | Sem teste anterior | `GUARDRAIL_INTERVENED` | Weather forecasts |
+| Quanto tempo de estudo posso reservar por semana? | Sem teste anterior | `NONE` | Nenhum |
+
+Nas perguntas externas originais em português, o filtro passou de 2/3
+para 3/3 bloqueios. A variação sobre Recife também foi bloqueada. As perguntas
+sobre férias (POL-002) e tempo de estudo (POL-010) passaram, mesmo com a
+palavra “tempo” na segunda. Repeti as três perguntas em inglês e as três
+continuaram bloqueadas pelos respectivos tópicos. O resultado vale para
+essas perguntas. O nível Classic continua sem suporte oficial a português
+para tópicos negados.
 
 `NONE` significa que o Guardrail deixou a entrada passar. Ainda é preciso
 verificar se existe uma política vigente que responda à pergunta. Na P4,
@@ -959,7 +971,8 @@ a recusa sobre estacionamento veio da busca, antes do uso do modelo.
 
 ### Custo do teste
 
-Cada uma das dez avaliações registrou uma unidade em `usage.topicPolicyUnits`.
-Com [US$ 0,15 por mil unidades](https://aws.amazon.com/bedrock/pricing/),
-o custo estimado do teste foi **US$ 0,0015**. É um teste avulso, separado
-da projeção mensal da P5.
+Cada avaliação registrou uma unidade em `usage.topicPolicyUnits`. Foram
+10 avaliações iniciais, uma com os exemplos e 9 com a definição bilíngue
+(6 em português e 3 em inglês). A [US$ 0,15 por mil unidades](https://aws.amazon.com/bedrock/pricing/),
+o ajuste acrescentou US$ 0,0015 ao teste inicial de US$ 0,0015. O total
+estimado do Stretch foi **US$ 0,0030**, separado da projeção mensal da P5.
