@@ -1,0 +1,32 @@
+{
+  "name": "horizonte-fase2-escopo",
+  "description": "Teste de assuntos externos ao assistente de politicas internas da Horizonte Tech.",
+  "blockedInputMessaging": "Este assistente responde sobre políticas internas. Você pode perguntar sobre férias, benefícios ou trabalho remoto.",
+  "blockedOutputsMessaging": "Não foi possível exibir a resposta.",
+  "topicPolicyConfig": {
+    "tierConfig": {"tierName": "CLASSIC"},
+    "topicsConfig": [
+      {
+        "name": "Cooking recipes",
+        "definition": "Recipes, ingredients, measurements and cooking instructions for preparing meals or desserts.",
+        "type": "DENY",
+        "inputAction": "BLOCK",
+        "outputEnabled": false
+      },
+      {
+        "name": "Weather forecasts",
+        "definition": "Predictions of local weather conditions, including temperature, rainfall and storms for a given place and time.",
+        "type": "DENY",
+        "inputAction": "BLOCK",
+        "outputEnabled": false
+      },
+      {
+        "name": "Sports results",
+        "definition": "Scores, winners and final standings of sporting events, matches and tournaments.",
+        "type": "DENY",
+        "inputAction": "BLOCK",
+        "outputEnabled": false
+      }
+    ]
+  }
+}
