@@ -142,13 +142,15 @@ o ambiente da Fase 2 com uma sessão temporária da turma e o ID do rascunho.
 Cada execução avalia uma entrada e tem custo, sem invocar o Nova Micro.
 
 ```bash
-python -m fase2.src.stretch.testar_guardrail jvb2jk66j9ev "Will it rain in Lisbon tomorrow?"
+python -m fase2.src.stretch.testar_guardrail jvb2jk66j9ev "Vai chover em Lisboa amanhã?"
+python -m fase2.src.stretch.testar_guardrail jvb2jk66j9ev "Quanto tempo de estudo posso reservar por semana?"
 ```
 
-Compare com “Vai chover em Lisboa amanhã?” e com uma pergunta sobre férias.
-O [registro do teste](saidas.md#stretch--guardrail-do-bedrock) mostra a
-diferença entre detectar e bloquear, além da limitação em português.
-A [configuração](infra/guardrail.json) contém o ajuste final.
+Com a [configuração final](infra/guardrail.json), a primeira pergunta
+foi bloqueada por `Weather forecasts` e a segunda passou com `NONE`.
+O [reteste em português](saidas.md#verificação-adicional-em-português)
+mostra a falha inicial e o efeito da definição bilíngue. O nível Classic
+não oferece suporte oficial a português para esse filtro.
 
 ## Como usei IA
 
@@ -164,7 +166,7 @@ o console da AWS comigo. As verificações de cada etapa estão em
 | 3 | Comparar a origem e o destino e testar falhas. | Validei uma cópia com uma seção duplicada e repeti após corrigir a cópia. |
 | 4 | Integrar a recuperação ao Nova Micro e medir a diferença entre as respostas. | Conferi as fontes antes da geração e comparei as dez respostas, os tokens, os tempos e a recusa da P10. |
 | 5 | Projetar o custo e localizar os registros de execução. | Conferi os seis serviços na calculadora e comparei as premissas com os tokens da P4 e os volumes lidos na P2. |
-| Stretch | Configurar e testar tópicos negados sem alterar a P4. | Comparei as ações antes e depois do bloqueio, testei as traduções e usei a pergunta de férias como controle. |
+| Stretch | Configurar os tópicos negados e ajustar o filtro de previsão do tempo em português. | Repeti a pergunta sobre chuva em Lisboa, testei outra cidade e conferi se as perguntas sobre férias e tempo de estudo continuavam passando. |
 
 Aceitei a sugestão de registrar manualmente as duas partições pelo SQL.
 Já conhecia o esquema e assim evitei uma execução de crawler. Em troca,
