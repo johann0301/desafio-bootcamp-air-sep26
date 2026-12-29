@@ -15,7 +15,12 @@
       },
       {
         "name": "Weather forecasts",
-        "definition": "Predictions of local weather conditions, including temperature, rainfall and storms for a given place and time.",
+        "definition": "Perguntas sobre a previsão do tempo, se vai chover, probabilidade de chuva, temperatura e tempestades em um local e data. Local weather forecasts, including rain, temperature and storms.",
+        "examples": [
+          "Vai chover em Curitiba nesta tarde?",
+          "Qual a probabilidade de chuva no fim de semana?",
+          "Como fica a temperatura em Fortaleza nos próximos dias?"
+        ],
         "type": "DENY",
         "inputAction": "BLOCK",
         "outputEnabled": false
