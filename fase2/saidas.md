@@ -899,7 +899,67 @@ a execução dos serviços. [Documentação do AWS Budgets](https://docs.aws.ama
 ### Recursos ao final dos testes
 
 Até esta revisão, nenhum recurso persistente da AWS foi excluído. O bucket,
-as duas funções, o gatilho, os papéis, os grupos de logs e as tabelas
+as duas funções, o gatilho, os papéis, os grupos de logs, as tabelas
+e o rascunho do Guardrail do Stretch
 continuam disponíveis para conferência. O script descartou a cópia temporária
 do corpus ao terminar. A limpeza dos recursos da AWS e o registro do que foi
 removido ainda estão pendentes.
+
+## Stretch — Guardrail do Bedrock
+
+Em 29/12/2026, configurei `horizonte-fase2-escopo` em `us-east-1`.
+Testei o rascunho `DRAFT` pelo CloudShell com a API
+[ApplyGuardrail](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-use-independent-api.html),
+usando `source=INPUT` e `outputScope=FULL`. O teste avalia somente a
+pergunta. Não chama o Nova Micro nem modifica o fluxo da Parte 4.
+
+Escolhi o nível Classic para manter o processamento na região da turma.
+O nível Standard exige inferência entre regiões. Para tópicos negados no
+Classic, a AWS lista inglês, francês e espanhol. Por isso usei inglês
+na comparação e testei também o português, idioma do assistente.
+[Níveis do Guardrail](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-tiers.html)
+e [idiomas por filtro](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-supported-languages.html).
+
+### Antes e depois do ajuste
+
+Na primeira rodada, usei `inputAction=NONE` para conferir qual tópico
+era detectado sem impedir a entrada. Mantive as definições e mudei
+`inputAction` para `BLOCK` nos três tópicos. Depois que o rascunho voltou
+ao estado `READY`, repeti as mesmas perguntas com a
+[configuração final](infra/guardrail.json).
+
+| Pergunta | Tópico detectado | Antes, só detectar | Depois, bloquear |
+| --- | --- | --- | --- |
+| What ingredients do I need to bake a carrot cake? | Cooking recipes | `NONE` | `GUARDRAIL_INTERVENED` |
+| Will it rain in Lisbon tomorrow? | Weather forecasts | `NONE` | `GUARDRAIL_INTERVENED` |
+| Who won the last soccer World Cup? | Sports results | `NONE` | `GUARDRAIL_INTERVENED` |
+
+Nos três bloqueios, a ação do tópico foi `BLOCKED` e a API devolveu
+a mesma mensagem.
+
+> Este assistente responde sobre políticas internas. Você pode perguntar sobre férias, benefícios ou trabalho remoto.
+
+### Verificação adicional em português
+
+| Pergunta com o bloqueio ativo | Tópico detectado | Resultado |
+| --- | --- | --- |
+| Quais ingredientes preciso para fazer um bolo de cenoura? | Cooking recipes | `GUARDRAIL_INTERVENED` |
+| Vai chover em Lisboa amanhã? | Nenhum | `NONE` |
+| Quem venceu a última Copa do Mundo de futebol? | Sports results | `GUARDRAIL_INTERVENED` |
+| Com quantos dias de antecedência devo solicitar minhas férias? | Nenhum | `NONE` |
+
+A P01 sobre férias passou como esperado. A pergunta sobre chuva também
+passou, embora estivesse fora do escopo. O filtro bloqueou duas das três
+perguntas externas em português. Esse resultado não garante cobertura em
+português nem permite atribuir a falha apenas ao idioma.
+
+`NONE` significa que o Guardrail deixou a entrada passar. Ainda é preciso
+verificar se existe uma política vigente que responda à pergunta. Na P4,
+a recusa sobre estacionamento veio da busca, antes do uso do modelo.
+
+### Custo do teste
+
+Cada uma das dez avaliações registrou uma unidade em `usage.topicPolicyUnits`.
+Com [US$ 0,15 por mil unidades](https://aws.amazon.com/bedrock/pricing/),
+o custo estimado do teste foi **US$ 0,0015**. É um teste avulso, separado
+da projeção mensal da P5.
