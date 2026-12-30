@@ -1,8 +1,13 @@
 """Consulta avulsa com confirmação de contexto, separada do lote da P4."""
 
+import argparse
 import re
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import assistente as base
+from fase2.src.p4 import assistente_aws
 
 
 GENERICOS = base.TERMOS_GENERICOS_CONSULTA | {
@@ -19,7 +24,10 @@ def termos_em_comum(pergunta, trecho, analisar):
 
     # O assunto pode coincidir sem o trecho informar o preço ou horário pedido.
     faltam = termos - palavras
-    if "valor" in consulta and (faltam or not re.search(r"\b(?:real|reais)\b|R\$", trecho["texto"], re.I)):
+    pede_preco = consulta & {"valor", "preco", "custa", "custo"}
+    if pede_preco and not re.search(r"\b(?:real|reais)\b|R\$", trecho["texto"], re.I):
+        return 0
+    if "valor" in consulta and faltam:
         return 0
     if "horas" in faltam:
         return 0
@@ -55,3 +63,56 @@ def orientar(pergunta, raiz):
     if nova["status"] == "encontrado" and nova["fonte"] == base.montar_fonte(trecho, raiz):
         return recusa, sugestao
     return recusa, None
+
+
+def consultar(pergunta, raiz, bedrock=None):
+    resposta, sugestao = orientar(pergunta, raiz)
+    if sugestao:
+        print(base.formatar_resposta(resposta), flush=True)
+        print(f"Fazer uma nova consulta com este contexto? [s/N]\n{sugestao}", file=sys.stderr)
+        if sys.stdin.readline().strip().lower() not in {"s", "sim"}:
+            return
+        resposta = base.responder(sugestao, raiz=raiz)
+
+    if bedrock is not None and resposta["status"] == "encontrado":
+        resposta, _ = assistente_aws.responder(resposta["pergunta"], raiz, bedrock)
+    # Uma seção do Markdown pode ter mais de um parágrafo.
+    resposta["resposta"] = " ".join(resposta["resposta"].split())
+    print(base.formatar_resposta(resposta))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    origem = parser.add_mutually_exclusive_group(required=True)
+    origem.add_argument("--local", type=Path, help="Pasta dos insumos para teste extrativo offline")
+    origem.add_argument("--bucket", help="Bucket com o CSV e os documentos em raw/")
+    parser.add_argument("--gerar", action="store_true", help="Autoriza uma chamada paga ao Bedrock")
+    parser.add_argument("pergunta", help="Uma pergunta sintética entre aspas")
+    args = parser.parse_args()
+    pergunta = " ".join(args.pergunta.split())
+    if not pergunta:
+        parser.error("Informe a pergunta.")
+    if args.local is not None:
+        if args.gerar:
+            parser.error("A geração da P4 exige --bucket.")
+        consultar(pergunta, args.local)
+        return
+
+    import boto3
+    from botocore.config import Config
+
+    with TemporaryDirectory() as pasta:
+        raiz = Path(pasta)
+        s3 = boto3.client("s3", region_name=assistente_aws.REGIAO)
+        assistente_aws.baixar_corpus(s3, args.bucket, raiz)
+        bedrock = None
+        if args.gerar:
+            bedrock = boto3.client(
+                "bedrock-runtime", region_name=assistente_aws.REGIAO,
+                config=Config(retries={"total_max_attempts": 1}),
+            )
+        consultar(pergunta, raiz, bedrock)
+
+
+if __name__ == "__main__":
+    main()

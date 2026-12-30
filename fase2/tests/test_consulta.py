@@ -1,12 +1,128 @@
 import csv
+import subprocess
+import sys
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from io import BytesIO, StringIO
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import Mock, patch
 
 import assistente as base
 from fase2.src.p4 import consulta
 
 
 RAIZ = Path(__file__).resolve().parents[2]
+
+
+class TesteConfirmacao(unittest.TestCase):
+    def setUp(self):
+        pasta = TemporaryDirectory()
+        self.addCleanup(pasta.cleanup)
+        self.addCleanup(base.preparar_dados.cache_clear)
+        self.raiz = Path(pasta.name)
+        (self.raiz / "metadados.csv").write_text(
+            "doc_id,titulo,status,arquivo\n"
+            "A,Transporte,vigente,atual.md\n"
+            "B,Viagens,revogada,anterior.md\n", encoding="utf-8"
+        )
+        corpus = self.raiz / "corpus"
+        corpus.mkdir()
+        (corpus / "atual.md").write_text(
+            "## Transporte coletivo\nO passe mensal cobre duas viagens por dia. "
+            "A solicitação deve ser registrada com antecedência no portal da empresa. "
+            "O gestor aprova o pedido em cinco dias úteis.", encoding="utf-8"
+        )
+        (corpus / "anterior.md").write_text(
+            "## Solicitar passe mensal\nO passe mensal cobre oito viagens.", encoding="utf-8"
+        )
+        self.pergunta = "Como solicitar o passe mensal?"
+        self.modelo = Mock()
+        self.modelo.converse.return_value = {
+            "stopReason": "end_turn", "usage": {"inputTokens": 20, "outputTokens": 8},
+            "output": {"message": {"content": [{"text": "Solicite no portal."}]}},
+        }
+
+    def executar_terminal(self, escolha):
+        saida, avisos = StringIO(), StringIO()
+        with redirect_stdout(saida), redirect_stderr(avisos), patch("sys.stdin", StringIO(escolha)):
+            consulta.consultar(self.pergunta, self.raiz, self.modelo)
+        self.assertIn("Transporte coletivo", avisos.getvalue())
+        self.assertNotIn("oito viagens", saida.getvalue())
+        return saida.getvalue().strip().splitlines()
+
+    def test_sem_confirmacao_fica_a_recusa_sem_modelo(self):
+        self.assertLess(base.buscar(self.pergunta, raiz=self.raiz)[0]["score"], 0.29)
+        for escolha in ("n\n", "\n", ""):
+            with self.subTest(escolha=escolha):
+                linhas = self.executar_terminal(escolha)
+                self.assertEqual(len(linhas), 5)
+                self.assertEqual(linhas[-1], "STATUS: nao_encontrado")
+                self.modelo.converse.assert_not_called()
+
+    def test_nao_oferece_assunto_sem_o_preco_pedido(self):
+        resposta, sugestao = consulta.orientar("Quanto custa o passe mensal?", self.raiz)
+        self.assertEqual(resposta["status"], "nao_encontrado")
+        self.assertIsNone(sugestao)
+
+    def test_arredondamento_do_score_nao_autoriza_geracao(self):
+        pergunta = "Transporte coletivo"
+        score = base.buscar(pergunta, raiz=self.raiz)[0]["score"]
+        self.assertLess(score, base.LIMIAR_SIMILARIDADE)
+        self.assertEqual(round(score, 2), base.LIMIAR_SIMILARIDADE)
+        with redirect_stdout(StringIO()) as saida:
+            consulta.consultar(pergunta, self.raiz, self.modelo)
+        self.assertIn("STATUS: nao_encontrado", saida.getvalue())
+        self.modelo.converse.assert_not_called()
+
+    def test_comando_local_usa_a_pasta_sem_gabarito(self):
+        processo = subprocess.run(
+            [sys.executable, "-m", "fase2.src.p4.consulta", "--local", str(self.raiz),
+             self.pergunta], cwd=RAIZ, input="s\n", text=True, capture_output=True,
+        )
+        self.assertEqual(processo.returncode, 0, processo.stderr)
+        self.assertIn("Transporte coletivo", processo.stderr)
+        self.assertEqual(len(processo.stdout.splitlines()), 10)
+        self.assertIn("O passe mensal cobre duas viagens", processo.stdout)
+
+    def test_geracao_exige_bucket(self):
+        with patch("sys.argv", ["consulta", "--local", ".", "--gerar", self.pergunta]):
+            with redirect_stderr(StringIO()), self.assertRaises(SystemExit) as erro:
+                consulta.main()
+        self.assertEqual(erro.exception.code, 2)
+
+    def test_comando_com_bucket_le_so_do_s3_sem_gerar_por_padrao(self):
+        arquivos = {
+            "raw/metadados.csv": (self.raiz / "metadados.csv").read_bytes(),
+            "raw/corpus/atual.md": (self.raiz / "corpus/atual.md").read_bytes(),
+            "raw/corpus/anterior.md": (self.raiz / "corpus/anterior.md").read_bytes(),
+        }
+        saida = StringIO()
+        with patch("boto3.client") as cliente, redirect_stdout(saida):
+            cliente.return_value.get_object.side_effect = lambda Bucket, Key: {
+                "Body": BytesIO(arquivos[Key])
+            }
+            with patch("sys.argv", ["consulta", "--bucket", "exemplo", "Transporte coletivo passe mensal"]):
+                consulta.main()
+        cliente.assert_called_once_with("s3", region_name="us-east-1")
+        self.assertIn("FONTE: A |", saida.getvalue())
+        self.assertEqual(len(saida.getvalue().splitlines()), 5)
+
+    def test_confirmacao_gera_so_para_a_nova_pergunta(self):
+        linhas = self.executar_terminal("sim\n")
+        self.assertEqual(len(linhas), 10)
+        self.assertEqual(linhas[4], "STATUS: nao_encontrado")
+        nova = self.pergunta + " (Transporte coletivo)"
+        self.assertEqual(linhas[5], "PERGUNTA: " + nova)
+        self.assertEqual(linhas[6], "RESPOSTA: Solicite no portal.")
+        self.assertIn("FONTE: A |", linhas[7])
+        score = base.buscar(nova, k=1, raiz=self.raiz)[0]["score"]
+        self.assertEqual(linhas[8], f"SCORE: {score:.2f}")
+        self.assertEqual(linhas[9], "STATUS: encontrado")
+        self.modelo.converse.assert_called_once()
+        payload = self.modelo.converse.call_args.kwargs["messages"][0]["content"][0]["text"]
+        self.assertIn(nova, payload)
+        self.assertNotIn("oito viagens", payload)
 
 
 @unittest.skipUnless(
