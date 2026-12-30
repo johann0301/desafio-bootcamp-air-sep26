@@ -3,6 +3,7 @@
 import argparse
 import re
 import sys
+from itertools import pairwise
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -11,25 +12,27 @@ from fase2.src.p4 import assistente_aws
 
 
 GENERICOS = base.TERMOS_GENERICOS_CONSULTA | {
-    "prazo", "tempo", "preciso", "precisa", "tamanho", "quem", "durante",
+    "prazo", "tempo", "preciso", "precisa", "tamanho", "quem", "durante", "recebo",
 }
+PERIODOS = {"mensal": "mes", "diario": "dia", "diaria": "dia", "semanal": "semana"}
 
 
 def termos_em_comum(pergunta, trecho, analisar):
-    consulta = set(analisar(pergunta))
-    termos = consulta - GENERICOS
+    consulta = [PERIODOS.get(t, t) for t in analisar(pergunta)]
+    termos = set(consulta) - GENERICOS
     texto = f"{trecho['titulo']} {trecho['secao']} {trecho['texto']}"
-    palavras = set(analisar(texto))
+    palavras = {PERIODOS.get(t, t) for t in analisar(texto)}
     palavras |= {p[:-1] for p in palavras if p.endswith("s")}
 
     # O assunto pode coincidir sem o trecho informar o preço ou horário pedido.
     faltam = termos - palavras
-    pede_preco = consulta & {"valor", "preco", "custa", "custo"}
+    pede_preco = any(t in consulta for t in ("valor", "preco", "custa", "custo"))
     if pede_preco and not re.search(r"\b(?:real|reais)\b|R\$", trecho["texto"], re.I):
         return 0
     if "valor" in consulta and faltam:
         return 0
-    if "horas" in faltam:
+    # Duas palavras seguidas sem apoio podem mudar o assunto inteiro.
+    if "horas" in faltam or any(a in faltam and b in faltam for a, b in pairwise(consulta)):
         return 0
     for composto in re.findall(r"\w+(?:-\w+)+", pergunta):
         if not set(analisar(composto)).issubset(palavras):

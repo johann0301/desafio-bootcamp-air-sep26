@@ -70,7 +70,7 @@ class TesteConfirmacao(unittest.TestCase):
         score = base.buscar(pergunta, raiz=self.raiz)[0]["score"]
         self.assertLess(score, base.LIMIAR_SIMILARIDADE)
         self.assertEqual(round(score, 2), base.LIMIAR_SIMILARIDADE)
-        with redirect_stdout(StringIO()) as saida:
+        with redirect_stdout(StringIO()) as saida, patch("sys.stdin", StringIO()):
             consulta.consultar(pergunta, self.raiz, self.modelo)
         self.assertIn("STATUS: nao_encontrado", saida.getvalue())
         self.modelo.converse.assert_not_called()
@@ -149,6 +149,8 @@ class TesteConsulta(unittest.TestCase):
             "Quanto recebo de vale-refeição por dia útil?",
             "Quantos caracteres precisa ter a senha corporativa?",
             "Posso inserir dados de clientes em uma IA externa?",
+            "Qual é o valor mensal do auxílio para trabalho remoto?",
+            "Qual é o valor do vale-refeição diário?",
         ):
             with self.subTest(pergunta=pergunta):
                 resposta, sugestao = consulta.orientar(pergunta, RAIZ)
@@ -185,6 +187,8 @@ class TesteConsulta(unittest.TestCase):
             "Qual é o valor do vale-alimentação por dia?",
             "Qual o valor do auxílio-creche por mês?",
             "Quantos dias de licença-paternidade o colaborador tem direito?",
+            "Quantos dias de licença paternidade o colaborador tem direito?",
+            "Quando recebo o primeiro salário?",
             "Qual o valor da mensalidade do plano de saúde para o titular?",
             "Qual o valor do vale-transporte por dia?",
             "A que horas preciso devolver o notebook no dia agendado com TI?",
