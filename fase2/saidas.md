@@ -612,6 +612,8 @@ Esse valor não inclui o restante da infraestrutura nem representa o total
 faturado. [Referência de preços da AWS](https://aws.amazon.com/tw/blogs/machine-learning/effective-cost-optimization-strategies-for-amazon-bedrock/).
 
 A versão gerada manteve a informação pedida nas nove perguntas com resposta.
+Somando apenas o campo RESPOSTA dessas nove perguntas, contei 231 palavras
+na extrativa e 138 na gerada, uma redução de 40,3% pela separação por espaços.
 Em P08, a extrativa também ensina a abrir o chamado no portal de TI, enquanto
 a gerada só informa a condição de aprovação. A diferença importa se a pessoa
 precisa saber como agir. A avaliação vale para este lote e esta execução.
@@ -843,6 +845,59 @@ FONTE: nenhuma
 SCORE: 0.21
 STATUS: nao_encontrado
 ```
+
+### Perguntas alternativas
+
+Em um teste local separado, reformulei uma vez cada pergunta do gabarito.
+Nas nove com resposta, a busca original colocou o documento esperado em
+primeiro lugar em 6/9 e entre os três primeiros em 9/9. A resposta extrativa
+trouxe o fato pedido em cinco casos, recusou três e confundiu férias com
+reembolso em um. A variação da P10, “politica de estacionamento?”, foi
+recusada corretamente.
+
+O [modo assistido](src/p4/consulta.py) confere se as palavras da pergunta
+têm apoio no título, na seção e no texto do trecho. Quando a primeira
+resposta falha nessa conferência ou a busca recusa, o programa pode
+sugerir uma seção entre as três primeiras vigentes. Só oferece a sugestão
+se houver uma candidata com mais termos em comum que as demais e se
+a busca com o nome da seção recuperar essa mesma fonte com status
+`encontrado`. A primeira tentativa continua como `nao_encontrado`.
+
+Simulei a confirmação com `s` nos quatro casos abaixo. Cada nova consulta
+passou pela mesma função `buscar()` e pelo mesmo limiar de 0,29. A tabela
+mostra o score do primeiro trecho de cada consulta com quatro casas para
+facilitar a comparação.
+
+| Pergunta | Score inicial | Seção acrescentada após confirmação | Novo score | Fonte e fato recuperado |
+| --- | ---: | --- | ---: | --- |
+| Qual o prazo para solicitar férias? | 0,3046 | Como solicitar | 0,3033 | POL-002, antecedência mínima de 30 dias |
+| Até quando posso mandar a nota fiscal para reembolso? | 0,2563 | Prazo para envio | 0,4435 | POL-006, 15 dias corridos após a despesa |
+| Em quanto tempo preciso devolver o notebook ao sair da empresa? | 0,2035 | Devolução de equipamentos | 0,4493 | POL-008, até 5 dias úteis após o último dia de trabalho |
+| Quanto posso gastar por ano com treinamentos? | 0,2105 | Orçamento | 0,3990 | POL-010, 2.000 reais por pessoa por ano |
+
+Em férias, o trecho incorreto teve score maior que o correto. A palavra
+“prazo” aproximou a pergunta da seção de reembolso. Aumentar o limiar para
+descartar esse erro também eliminaria a resposta certa da P05 oficial,
+que teve score 0,3006.
+
+O modo assistido manteve as cinco respostas diretas e recuperou outras
+quatro após confirmação. Uma das cinco veio da FAQ, que cita a POL-005
+e informa até três dias remotos por semana. A seção da FAQ começa com
+“Não” porque responde a uma pergunta de sim ou não. Essas contagens
+medem a presença da informação pedida. O Hit@1 da busca inicial nas
+reformulações continua em 6/9.
+
+Em outras 18 perguntas, as recusas corretas passaram de 2/8 para 8/8 nos
+casos sem cobertura. Das dez com resposta, seis tiveram resposta direta e
+uma exigiu confirmação. Três ficaram sem resposta mesmo com a informação
+disponível nas políticas. Eram sobre a frequência de troca da senha, o
+início do plano de saúde e a aprovação de uma despesa de 600 reais.
+
+Os dois conjuntos ajudaram a ajustar as regras. O resultado se limita
+a esses exemplos. Os [testes locais](tests/test_consulta.py) incluem
+confirmação, desistência e perguntas fora do assunto. Não houve novas
+chamadas ao Bedrock. As dez respostas extrativas do gabarito continuaram
+idênticas às registradas no lote oficial.
 
 ## Parte 5 — Custo e operação
 

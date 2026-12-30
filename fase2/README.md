@@ -68,8 +68,11 @@ python -m pip install -r fase2/requirements.txt
 ```
 
 Nos próximos acessos, basta ativar o ambiente. Para executar os testes
-automatizados, use `python -m unittest discover -s fase2/tests -v`. Eles
-usam dados sintéticos e simulam as chamadas à AWS.
+automatizados, use `python -m unittest discover -s fase2/tests -v`. As
+chamadas à AWS são simuladas. Para incluir os quatro testes com as políticas
+do desafio, extraia o ZIP oficial de insumos na raiz do repositório.
+Sem `corpus/`, `metadados.csv` ou `perguntas_gabarito.csv`, esses quatro
+testes são pulados. Os demais usam dados sintéticos.
 
 ## Validar uma cópia da carga
 
@@ -130,6 +133,29 @@ O modelo recebe somente a pergunta e o trecho selecionado, junto das
 instruções de resposta. Usei uma pasta temporária para reutilizar a busca
 original, o que exige ler o CSV e os Markdown do S3 a cada execução.
 
+### Consulta opcional com confirmação
+
+Para testar uma pergunta avulsa com os arquivos locais, deixe `corpus/`
+e `metadados.csv` na raiz e execute o comando abaixo. Essa consulta é
+extrativa e funciona sem credenciais ou gabarito.
+
+```bash
+python -m fase2.src.p4.consulta --local . "Qual o prazo para solicitar férias?"
+```
+
+Na primeira tentativa, o trecho de reembolso contém “prazo”, mas não trata
+de férias. O [modo assistido](src/p4/consulta.py) recusa a resposta e
+oferece a seção “Como solicitar”. Digite `s` ou `sim` para fazer uma nova
+consulta com o nome da seção acrescentado à pergunta. Enter mantém a recusa.
+Cada tentativa tem sua própria fonte, score e status.
+
+Para ler do S3, substitua `--local .` por
+`--bucket horizonte-fase2-desafio1-7c4b29`. Só com o bucket é possível
+adicionar `--gerar` para autorizar a geração paga. A sugestão usa apenas
+a busca. O modelo só recebe uma pergunta aceita com status `encontrado`.
+O [teste das reformulações](saidas.md#perguntas-alternativas) é separado
+do lote oficial da P4.
+
 ## Testar o Guardrail do Stretch
 
 Na conta da turma em `us-east-1`, abra **Amazon Bedrock → Barreiras de proteção**
@@ -164,7 +190,7 @@ o console da AWS comigo. As verificações de cada etapa estão em
 | 1 | Evitar duplicatas em reenvios. | Reenviei o CSV e conferi que o total de registros continuou em 13. |
 | 2 | Converter para Parquet e consultar por SQL. | Conferi os arquivos baixados, as contagens do JOIN e os volumes medidos pelo Athena. |
 | 3 | Comparar a origem e o destino e testar falhas. | Validei uma cópia com uma seção duplicada e repeti após corrigir a cópia. |
-| 4 | Integrar a recuperação ao Nova Micro e medir a diferença entre as respostas. | Conferi as fontes antes da geração e comparei as dez respostas, os tokens, os tempos e a recusa da P10. |
+| 4 | Integrar a busca ao Nova Micro, comparar as respostas e testar reformulações com confirmação. | Conferi as fontes, as dez respostas, os tokens, os tempos e a recusa da P10. Testei as perguntas alternativas localmente e comparei as saídas oficiais com o registro da execução. |
 | 5 | Projetar o custo e localizar os registros de execução. | Conferi os seis serviços na calculadora e comparei as premissas com os tokens da P4 e os volumes lidos na P2. |
 | Stretch | Configurar os tópicos negados e ajustar o filtro de previsão do tempo em português. | Repeti a pergunta sobre chuva em Lisboa, testei outra cidade e conferi se as perguntas sobre férias e tempo de estudo continuavam passando. |
 
