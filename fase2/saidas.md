@@ -426,7 +426,8 @@ ORDER BY status;
 | revogada | 1 |
 | vigente | 11 |
 
-O Athena leu 0,09 KB na execução `ae0e979d-f499-40a0-a97f-a95aa9623235`.
+O Athena leu 93 bytes (0,09 KB no console) na execução
+`ae0e979d-f499-40a0-a97f-a95aa9623235`.
 
 #### 2. Documentos e seções vigentes por área
 
@@ -447,7 +448,8 @@ ORDER BY trechos DESC, d.area_responsavel;
 | Financeiro | 1 | 4 |
 | Segurança da Informação | 1 | 4 |
 
-O Athena leu 0,58 KB na execução `1540e9bb-c4f2-461d-8658-7881b1ecf9dd`.
+O Athena leu 599 bytes (0,58 KB no console) na execução
+`1540e9bb-c4f2-461d-8658-7881b1ecf9dd`.
 Usei `DISTINCT` para contar cada documento uma vez, pois o JOIN produz uma
 linha por seção. O total foi de 11 documentos e 43 trechos vigentes.
 
@@ -464,18 +466,18 @@ FROM horizonte_fase2.chunks
 WHERE status = 'vigente';
 ```
 
-| Filtro | trechos | caracteres | Dados verificados | ID da execução |
-| --- | ---: | ---: | ---: | --- |
-| Sem filtro | 46 | 5.655 | 4,52 KB | `a3b21e7c-9be2-4d49-95a8-fed04f075227` |
-| Somente vigentes | 43 | 5.353 | 3,94 KB | `ff164df9-a0fa-46d1-abbf-7492b1921314` |
+| Filtro | Trechos | Caracteres | Bytes lidos | Console | ID da execução |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Sem filtro | 46 | 5.655 | 4.631 | 4,52 KB | `a3b21e7c-9be2-4d49-95a8-fed04f075227` |
+| Somente vigentes | 43 | 5.353 | 4.035 | 3,94 KB | `ff164df9-a0fa-46d1-abbf-7492b1921314` |
 
 Somei o tamanho dos textos para que as duas consultas lessem a mesma
 coluna de conteúdo. Só o filtro mudou. Os três trechos revogados somam
 302 caracteres. Como o assistente só usa documentos vigentes, separar
 por status permite pular a partição revogada nesse tipo de consulta.
-Pelos valores arredondados do console, o volume lido caiu cerca de 12,8%
-(0,58 KB). A medida é de leitura. Não estimei economia na fatura a partir
-dessa diferença.
+Conferi o campo `Statistics.DataScannedInBytes` das execuções no Athena.
+O filtro reduziu a leitura em 596 bytes, ou 12,87% de 4.631 bytes. As duas
+consultas ficaram abaixo do mínimo faturado descrito na Parte 5.
 
 ## Parte 3 — Qualidade e reconciliação
 
