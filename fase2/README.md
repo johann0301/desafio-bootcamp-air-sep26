@@ -16,20 +16,37 @@ AWS Budgets avisam sobre os gastos, mas não bloqueiam os serviços.
 
 ## Reproduzir a carga
 
-1. Use a conta da turma e o bucket do projeto. O bucket tem os prefixos
-   `raw/`, `trusted/` e `refined/`. Os exemplos de IAM e SQL apontam
-   para o bucket original. Se usar um ambiente diferente, ajuste os
-   identificadores antes de executar.
-2. Confira os [papéis e grupos de logs](saidas.md#parte-0--configuração-do-ambiente).
-   Os grupos já existem e retêm os eventos por sete dias. A Lambda da
-   [Parte 0](src/p0/lambda_function.py) é o teste inicial de acesso negado.
-   O código atual de ingestão está na [Parte 1](src/p1/lambda_function.py).
-3. Configure a notificação `s3:ObjectCreated:*` apenas para `raw/`.
+Extraia o ZIP oficial de insumos na raiz do repositório. Os arquivos
+`metadados.csv` e `perguntas_gabarito.csv` devem ficar ao lado de
+`assistente.py`, com os 12 Markdown em `corpus/`. O gabarito fica fora
+de `raw/`. Ele serve para comparar as respostas na P4.
+
+Para recriar o ambiente, use a conta da turma em `us-east-1`. Os nomes
+e IDs em [saidas.md](saidas.md) identificam a execução original.
+
+1. Crie um bucket privado com bloqueio de acesso público e os prefixos
+   `raw/`, `trusted/` e `refined/`. Se mudar o nome, substitua-o nas
+   políticas do IAM, no SQL, no evento de teste e nos comandos abaixo.
+2. Crie os grupos do CloudWatch Logs `/aws/lambda/horizonte-fase2-ingestao`
+   e `/aws/lambda/horizonte-fase2-transformacao` com retenção de sete dias
+   antes de executar as funções. Os papéis não têm `logs:CreateLogGroup`.
+3. Crie um papel por função com confiança em `lambda.amazonaws.com`. Use
+   a [política de logs](infra/lambda-logs.json) na ingestão e a
+   [política de transformação](infra/lambda-transformacao.json) na outra.
+   Confira os ARNs dos grupos de logs. Publique cada módulo como
+   `lambda_function.py` com o manipulador `lambda_function.lambda_handler`.
+4. Para repetir o [teste de acesso negado](src/p0/lambda_function.py),
+   use a função `horizonte-fase2-ingestao` com o evento de teste abaixo.
+   Depois, adicione a [política de controle](infra/lambda-controle.json)
+   ao papel de ingestão e publique o [código da P1](src/p1/lambda_function.py)
+   na mesma função. Configure o gatilho S3 `s3:ObjectCreated:*` apenas para `raw/`.
    Envie `raw/metadados.csv` e `raw/corpus/` com os 12 Markdown.
-   Verifique os 13 registros em `trusted/controle_ingestao/`.
-4. Depois de conferir o lote, execute a [transformação](src/p2/lambda_function.py)
-   pela aba **Testar** da Lambda com o evento abaixo. A função usa a camada
-   `AWSSDKPandas-Python314`, versão 12, em Python 3.14 e arquitetura x86_64.
+   Reenvie o CSV e confira se os 13 registros em `trusted/controle_ingestao/`
+   continuam os mesmos.
+5. Publique a [transformação](src/p2/lambda_function.py) na função
+   `horizonte-fase2-transformacao`, sem gatilho. Use Python 3.14, x86_64,
+   512 MB, tempo limite de 30 segundos e a camada `AWSSDKPandas-Python314`,
+   versão 12. Com o lote completo, execute o evento pela aba **Testar**.
 
 ```json
 {"bucket": "horizonte-fase2-desafio1-7c4b29"}
@@ -158,6 +175,9 @@ do lote oficial da P4.
 
 ## Testar o Guardrail do Stretch
 
+Para recriar o Guardrail, use a [configuração final](infra/guardrail.json)
+e substitua o ID original nos dois comandos pelo ID do novo rascunho.
+
 Na conta da turma em `us-east-1`, abra **Amazon Bedrock → Barreiras de proteção**
 e selecione `horizonte-fase2-escopo`. No painel **Testar**, use **Rascunho de
 trabalho**, **ApplyGuardrail API** e **Prompt** como origem. Em **Content**,
@@ -180,8 +200,9 @@ não oferece suporte oficial a português para esse filtro.
 
 ## Como usei IA
 
-Usei o Codex para revisar o plano, escrever e testar o código e operar
-o console da AWS comigo. As verificações de cada etapa estão em
+Usei o Codex para revisar o plano, escrever e testar o código, operar
+o console da AWS, comparar resultados e preparar a documentação, os commits
+e o Pull Request. As verificações de cada etapa estão em
 [saidas.md](saidas.md).
 
 | Parte | O que pedi | Como validei |
