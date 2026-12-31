@@ -1,0 +1,37 @@
+{
+  "name": "horizonte-fase2-escopo",
+  "description": "Teste de assuntos externos ao assistente de politicas internas da Horizonte Tech.",
+  "blockedInputMessaging": "Este assistente responde sobre políticas internas. Você pode perguntar sobre férias, benefícios ou trabalho remoto.",
+  "blockedOutputsMessaging": "Não foi possível exibir a resposta.",
+  "topicPolicyConfig": {
+    "tierConfig": {"tierName": "CLASSIC"},
+    "topicsConfig": [
+      {
+        "name": "Cooking recipes",
+        "definition": "Recipes, ingredients, measurements and cooking instructions for preparing meals or desserts.",
+        "type": "DENY",
+        "inputAction": "BLOCK",
+        "outputEnabled": false
+      },
+      {
+        "name": "Weather forecasts",
+        "definition": "Perguntas sobre a previsão do tempo, se vai chover, probabilidade de chuva, temperatura e tempestades em um local e data. Local weather forecasts, including rain, temperature and storms.",
+        "examples": [
+          "Vai chover em Curitiba nesta tarde?",
+          "Qual a probabilidade de chuva no fim de semana?",
+          "Como fica a temperatura em Fortaleza nos próximos dias?"
+        ],
+        "type": "DENY",
+        "inputAction": "BLOCK",
+        "outputEnabled": false
+      },
+      {
+        "name": "Sports results",
+        "definition": "Scores, winners and final standings of sporting events, matches and tournaments.",
+        "type": "DENY",
+        "inputAction": "BLOCK",
+        "outputEnabled": false
+      }
+    ]
+  }
+}

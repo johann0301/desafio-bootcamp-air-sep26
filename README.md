@@ -1,5 +1,8 @@
 # Assistente de políticas internas
 
+Para a continuação na AWS, consulte a [Fase 2](fase2/README.md) e as
+[evidências de execução](fase2/saidas.md). As instruções abaixo são do Bootcamp.
+
 Projeto do Desafio Bootcamp SEP26. O assistente lê os documentos indicados por `metadados.csv`, divide os Markdown por seções, indexa os trechos com TF-IDF e responde com texto extraído de uma política vigente. As Partes 0–5 usam pandas e scikit-learn, sem LLM ou chave de API. O Stretch B compara TF-IDF com BM25.
 
 ## Preparar em outro computador

@@ -20,6 +20,12 @@ TERMOS_GENERICOS_CONSULTA = frozenset(
     "posso pode devo deve quanto quantos quantas politica politicas empresa "
     "empresas valor valores informacao informacoes".split()
 )
+TERMOS_DE_TERMINO = {
+    "vence", "vencem", "vencimento", "expira", "expiram", "expiracao", "validade",
+    "acaba", "acabam", "termina", "terminam", "termino", "encerra", "encerram",
+    "encerramento", "encerrado", "encerrada", "encerrados", "encerradas",
+}
+ATRIBUTOS = ({"cor", "cores"}, {"marca", "marcas"}, {"peso", "pesa"})
 
 
 def carregar_documentos(raiz: Path) -> pd.DataFrame:
@@ -232,11 +238,26 @@ def resposta_nao_encontrada(pergunta: str, score: float) -> dict:
     }
 
 
+def falta_detalhe(termos: set[str], palavras: set[str]) -> bool:
+    for grupo in ATRIBUTOS:
+        if termos & grupo and grupo.isdisjoint(palavras):
+            return True
+
+    # Um prazo pode estar escrito como “em até 5 dias úteis”.
+    if "prazo" in termos and "ate" in palavras and palavras & {"dias", "horas"}:
+        return False
+    return bool(termos & TERMOS_DE_TERMINO) and TERMOS_DE_TERMINO.isdisjoint(palavras)
+
+
 def sem_suporte_lexical(
-    pergunta: str, vetorizador: TfidfVectorizer, chunks: pd.DataFrame
+    pergunta: str, vetorizador: TfidfVectorizer, chunks: pd.DataFrame, trecho: dict
 ) -> bool:
     analisar = vetorizador.build_analyzer()
     termos = set(analisar(pergunta)) - TERMOS_GENERICOS_CONSULTA
+    palavras = set(analisar(trecho["secao"] + " " + trecho["texto"]))
+    if falta_detalhe(termos, palavras):
+        return True
+
     vocabulario_vigente = set()
     for chunk in chunks.loc[chunks["status"] == "vigente"].itertuples(index=False):
         vocabulario_vigente.update(analisar(chunk.secao + " " + chunk.texto))
@@ -284,7 +305,7 @@ def responder(pergunta: str, *, raiz: Path | None = None) -> dict:
 
     raiz = Path(raiz) if raiz is not None else Path(__file__).resolve().parent
     _, chunks, vetorizador, _ = preparar_dados(raiz)
-    if sem_suporte_lexical(pergunta, vetorizador, chunks):
+    if sem_suporte_lexical(pergunta, vetorizador, chunks, melhor):
         return resposta_nao_encontrada(pergunta, score)
 
     fonte = montar_fonte(melhor, raiz=raiz)

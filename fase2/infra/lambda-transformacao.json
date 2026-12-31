@@ -1,0 +1,33 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "LerInsumos",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": [
+        "arn:aws:s3:::horizonte-fase2-desafio1-7c4b29/raw/metadados.csv",
+        "arn:aws:s3:::horizonte-fase2-desafio1-7c4b29/raw/corpus/*.md"
+      ]
+    },
+    {
+      "Sid": "GravarParquet",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": [
+        "arn:aws:s3:::horizonte-fase2-desafio1-7c4b29/trusted/documentos/documentos.parquet",
+        "arn:aws:s3:::horizonte-fase2-desafio1-7c4b29/trusted/chunks/status=vigente/chunks.parquet",
+        "arn:aws:s3:::horizonte-fase2-desafio1-7c4b29/trusted/chunks/status=revogada/chunks.parquet"
+      ]
+    },
+    {
+      "Sid": "RegistrarExecucao",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:us-east-1:616723161793:log-group:/aws/lambda/horizonte-fase2-transformacao:log-stream:*"
+    }
+  ]
+}
