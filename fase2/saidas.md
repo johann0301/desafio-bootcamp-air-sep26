@@ -949,18 +949,40 @@ a execução dos serviços. [Documentação do AWS Budgets](https://docs.aws.ama
 | IAM e teste de acesso da P0 | A negativa aparece no grupo do CloudWatch Logs `/aws/lambda/horizonte-fase2-ingestao`, com o ID registrado na Parte 0. |
 | S3 e ingestão | O mesmo grupo registra o arquivo, o ETag e o resultado de cada evento. Os JSONs persistem em `trusted/controle_ingestao/`. |
 | Transformação | CloudWatch Logs, grupo `/aws/lambda/horizonte-fase2-transformacao`. O resumo das contagens está no retorno da função. |
-| Glue Data Catalog e Athena | Histórico de consultas do Athena, grupo `primary`, para os comandos SQL e os volumes lidos. Resultados em `refined/athena/`. O catálogo foi criado por SQL, sem execução de crawler. |
+| Glue Data Catalog e Athena | Histórico de consultas do Athena, grupo `primary`, para os comandos SQL e os volumes lidos. As novas consultas gravam os resultados em `refined/athena/`. O catálogo foi criado por SQL, sem execução de crawler. |
 | Validação | Saída do terminal e mensagens de erro do validador local. As verificações e a simulação estão na Parte 3. |
 | Assistente e Bedrock | O terminal do CloudShell registrou os IDs, status e chamadas. O JSONL do lote contém respostas, tempos e uso de tokens. Os resultados foram transcritos na Parte 4. Não habilitei registro adicional de prompts no Bedrock. |
 
 ### Recursos ao final dos testes
 
-Até esta revisão, nenhum recurso persistente da AWS foi excluído. O bucket,
-as duas funções, o gatilho, os papéis, os grupos de logs, as tabelas
-e o rascunho do Guardrail do Stretch
-continuam disponíveis para conferência. O script descartou a cópia temporária
-do corpus ao terminar. A limpeza dos recursos da AWS e o registro do que foi
-removido ainda estão pendentes.
+Em 30/12/2026, removi do bucket `horizonte-fase2-desafio1-7c4b29` as
+saídas das nove execuções do Athena de 28/12. Os arquivos ficavam em
+`refined/athena/Unsaved/2026/12/28/`. Antes da exclusão, comparei cada
+arquivo com a cópia local e conferi o ID da consulta que o gerou.
+
+| Arquivos removidos | Quantidade | Bytes |
+| --- | ---: | ---: |
+| Resultados das consultas SELECT (`.csv`) | 4 | 272 |
+| Saídas dos comandos de catálogo e de listagem das partições (`.txt`) | 5 | 30 |
+| Metadados dos resultados (`.csv.metadata` e `.txt.metadata`) | 5 | 856 |
+| **Total** | **14** | **1.158** |
+
+O S3 confirmou as 14 exclusões com HTTP 204. O bucket passou de 46 para
+32 objetos. Comparei o conteúdo dos 32 com o backup. Os 13 insumos, os
+13 registros de controle, os três Parquet e os três marcadores de pasta
+continuaram iguais. O prefixo `refined/athena/` ficou sem arquivos.
+
+Mantive a infraestrutura para repetir a carga, as consultas e os testes
+do assistente. Conferi o gatilho do S3, as duas Lambdas ativas, as três
+políticas dos papéis de execução e a retenção de sete dias dos dois
+grupos de logs. As tabelas do Glue continuam apontando para `trusted/`
+e as duas partições de `chunks` continuam registradas. O Guardrail do
+Stretch permaneceu em `READY`.
+
+Os resultados antigos ficaram no backup local e as medições estão na
+[Parte 2](#parte-2--catálogo-e-consultas). Para gerar novos arquivos,
+execute as [consultas](sql/02_consultas.sql) com a saída configurada
+em `refined/athena/` e a reutilização de resultados desativada.
 
 ## Stretch — Guardrail do Bedrock
 

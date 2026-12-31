@@ -212,7 +212,7 @@ e o Pull Request. As verificações de cada etapa estão em
 | 2 | Converter para Parquet e consultar por SQL. | Conferi os arquivos baixados, as contagens do JOIN e os volumes medidos pelo Athena. |
 | 3 | Comparar a origem e o destino e testar falhas. | Validei uma cópia com uma seção duplicada e repeti após corrigir a cópia. |
 | 4 | Integrar a busca ao Nova Micro, comparar as respostas e testar reformulações com confirmação. | Conferi as fontes, as dez respostas, os tokens, os tempos e a recusa da P10. Testei as perguntas alternativas localmente e comparei as saídas oficiais com o registro da execução. |
-| 5 | Projetar o custo e localizar os registros de execução. | Conferi os seis serviços na calculadora e comparei as premissas com os tokens da P4 e os volumes lidos na P2. |
+| 5 | Estimar o custo, localizar os logs e remover as saídas antigas do Athena. | Conferi as premissas da calculadora com a P2 e a P4. Comparei os 14 arquivos com o backup antes da [limpeza](saidas.md#recursos-ao-final-dos-testes) e verifiquei os 32 objetos restantes depois. |
 | Stretch | Configurar os tópicos negados e ajustar o filtro de previsão do tempo em português. | Repeti a pergunta sobre chuva em Lisboa, testei outra cidade e conferi se as perguntas sobre férias e tempo de estudo continuavam passando. |
 
 Aceitei a sugestão de registrar manualmente as duas partições pelo SQL.
