@@ -65,6 +65,23 @@ class TesteConfirmacao(unittest.TestCase):
         self.assertEqual(resposta["status"], "nao_encontrado")
         self.assertIsNone(sugestao)
 
+    def test_responde_quando_a_politica_informa_o_detalhe(self):
+        (self.raiz / "corpus/atual.md").write_text(
+            "## Cadeira ergonômica\nA cor da cadeira ergonômica é preta.\n"
+            "## Vale-refeição\nO vale-refeição vence em 30 dias.\n"
+            "## Plano de saúde\nO plano de saúde termina no desligamento.",
+            encoding="utf-8",
+        )
+        for pergunta, fato in (
+            ("Qual a cor da cadeira ergonômica?", "preta"),
+            ("Quando o vale-refeição vence?", "30 dias"),
+            ("Quando acaba o plano de saúde?", "no desligamento"),
+        ):
+            with self.subTest(pergunta=pergunta):
+                resposta, sugestao = consulta.orientar(pergunta, self.raiz)
+                self.assertIsNone(sugestao)
+                self.assertIn(fato, resposta["resposta"])
+
     def test_arredondamento_do_score_nao_autoriza_geracao(self):
         pergunta = "Transporte coletivo"
         score = base.buscar(pergunta, raiz=self.raiz)[0]["score"]
@@ -158,6 +175,11 @@ class TesteConsulta(unittest.TestCase):
             ("Quando começa o plano de saúde?", "primeiro dia de trabalho"),
             ("Como faço o pedido da cadeira ergonômica?", "portal de TI"),
             ("Quando acabam os acessos aos sistemas no último dia de trabalho?", "18 horas"),
+            ("Quando expiram os acessos aos sistemas no último dia de trabalho?", "18 horas"),
+            ("Quando vence o prazo de devolução de equipamentos?", "5 dias úteis"),
+            ("Quando vence o prazo para enviar uma nota fiscal de reembolso?", "15 dias corridos"),
+            ("O que acontece com o saldo do orçamento de treinamento no fim do ano?",
+             "não é transferido"),
         ]
         for pergunta, fato in casos:
             with self.subTest(pergunta=pergunta):
