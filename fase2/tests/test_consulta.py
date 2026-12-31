@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
 import assistente as base
-from fase2.src.p4 import consulta
+from fase2.src.p4 import assistente_aws, consulta
 
 
 RAIZ = Path(__file__).resolve().parents[2]
@@ -130,6 +130,43 @@ class TesteConfirmacao(unittest.TestCase):
     "Extraia os insumos do Bootcamp",
 )
 class TesteConsulta(unittest.TestCase):
+    def test_recusa_detalhe_ausente_mesmo_com_score_alto(self):
+        for pergunta in (
+            "Quando o vale-refeição vence?",
+            "Quando acaba o plano de saúde?",
+            "Qual a cor da cadeira ergonômica?",
+            "Qual o vencimento do vale-refeição?",
+            "Quando termina o plano de saúde?",
+            "Qual a marca do monitor externo?",
+        ):
+            with self.subTest(pergunta=pergunta):
+                score = base.buscar(pergunta, k=1, raiz=RAIZ)[0]["score"]
+                self.assertGreaterEqual(score, base.LIMIAR_SIMILARIDADE)
+                recusa = base.resposta_nao_encontrada(pergunta, score)
+                self.assertEqual(base.responder(pergunta, raiz=RAIZ), recusa)
+                self.assertEqual(consulta.orientar(pergunta, RAIZ), (recusa, None))
+
+                modelo = Mock()
+                resposta, uso = assistente_aws.responder(pergunta, RAIZ, modelo)
+                modelo.converse.assert_not_called()
+                self.assertEqual(resposta, recusa)
+                self.assertEqual(uso, {"entrada": 0, "saida": 0, "chamadas": 0})
+
+    def test_mantem_informacoes_disponiveis_sobre_os_mesmos_assuntos(self):
+        casos = [
+            ("Quando o vale-refeição é creditado?", "primeiro dia útil de cada mês"),
+            ("Quando começa o plano de saúde?", "primeiro dia de trabalho"),
+            ("Como faço o pedido da cadeira ergonômica?", "portal de TI"),
+            ("Quando acabam os acessos aos sistemas no último dia de trabalho?", "18 horas"),
+        ]
+        for pergunta, fato in casos:
+            with self.subTest(pergunta=pergunta):
+                resposta, sugestao = consulta.orientar(pergunta, RAIZ)
+                self.assertIsNone(sugestao)
+                self.assertEqual(resposta, base.responder(pergunta, raiz=RAIZ))
+                self.assertEqual(resposta["status"], "encontrado")
+                self.assertIn(fato, resposta["resposta"])
+
     def test_gabarito_preserva_a_resposta_original(self):
         with (RAIZ / "perguntas_gabarito.csv").open(encoding="utf-8-sig") as arquivo:
             for item in csv.DictReader(arquivo):
@@ -196,6 +233,7 @@ class TesteConsulta(unittest.TestCase):
             "Qual o valor do auxílio de creche por mês?",
             "Qual o valor do vale alimentação por dia?",
             "Qual o valor do auxílio para estacionamento no trabalho remoto?",
+            "Qual a cor do notebook corporativo?",
             "politica de estacionamento?",
         ):
             with self.subTest(pergunta=pergunta):
