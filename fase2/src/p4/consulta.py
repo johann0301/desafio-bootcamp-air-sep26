@@ -19,13 +19,18 @@ PERIODOS = {"mensal": "mes", "diario": "dia", "diaria": "dia", "semanal": "seman
 
 def termos_em_comum(pergunta, trecho, analisar):
     consulta = [PERIODOS.get(t, t) for t in analisar(pergunta)]
+    palavras = set(analisar(trecho["secao"] + " " + trecho["texto"]))
+    if base.falta_detalhe(set(consulta), palavras):
+        return 0
+
     termos = set(consulta) - GENERICOS
-    texto = f"{trecho['titulo']} {trecho['secao']} {trecho['texto']}"
-    palavras = {PERIODOS.get(t, t) for t in analisar(texto)}
+    palavras.update(analisar(trecho["titulo"]))
+    palavras = {PERIODOS.get(t, t) for t in palavras}
     palavras |= {p[:-1] for p in palavras if p.endswith("s")}
 
     # O assunto pode coincidir sem o trecho informar o preço ou horário pedido.
-    faltam = termos - palavras
+    # A checagem acima já aceitou equivalências como “expiram” e “encerrados”.
+    faltam = termos - palavras - base.TERMOS_DE_TERMINO
     pede_preco = any(t in consulta for t in ("valor", "preco", "custa", "custo"))
     if pede_preco and not re.search(r"\b(?:real|reais)\b|R\$", trecho["texto"], re.I):
         return 0
