@@ -26,11 +26,16 @@ pedido era feito por chamado no portal de TI. Como o prompt pedia uma ou
 duas frases, acredito que o modelo tenha priorizado a regra e omitido o
 procedimento. Eu usaria a segunda frase para explicar onde abrir o chamado.
 
-Na Lambda de transformação, limitei a permissão `s3:PutObject` desde a
-criação do papel no IAM. A função só precisava gravar três arquivos Parquet,
-um de documentos e dois de seções, separados por vigência. Com esse limite,
-mesmo que eu errasse o caminho de saída no código, a função não conseguiria
-sobrescrever os arquivos originais nem os registros de ingestão. No
-[simulador do IAM](saidas.md#simulação-de-permissões-no-iam), conferi que
-a escrita era permitida nos três destinos e negada tanto em
-`raw/metadados.csv` quanto no JSON de controle desse arquivo.
+Quando criei o papel da Lambda de transformação no IAM, limitei a permissão
+`s3:PutObject` aos três arquivos Parquet que a função precisava gerar.
+Seria mais simples liberar a escrita em toda a pasta `trusted/`, mas os
+registros de ingestão também ficam lá. Se eu errasse o caminho de saída
+no código, a função poderia sobrescrever esses registros.
+
+No [simulador do IAM](saidas.md#simulação-de-permissões-no-iam), conferi
+que a política permitia gravar nos três destinos e negava a escrita em
+`raw/metadados.csv` e no JSON de controle desse arquivo.
+
+Se eu precisar gravar um novo Parquet em outro caminho, vou ter que
+atualizar a política do IAM. Para mim, vale a pena dar esse passo a mais
+para evitar que um erro na transformação comprometa os registros de ingestão.
