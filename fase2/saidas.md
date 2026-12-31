@@ -901,6 +901,28 @@ confirmação, desistência e perguntas fora do assunto. Não houve novas
 chamadas ao Bedrock. As dez respostas extrativas do gabarito continuaram
 idênticas às registradas no lote oficial.
 
+### Quando a política fala do assunto, mas falta a informação
+
+Na revisão, encontrei três perguntas com score acima de 0,29 que o
+assistente aceitava mesmo sem ter a resposta.
+
+| Pergunta | Score | O que o trecho informava |
+| --- | ---: | --- |
+| Quando o vale-refeição vence? | 0,5303 | Data do crédito |
+| Quando acaba o plano de saúde? | 0,4891 | Início da cobertura |
+| Qual a cor da cadeira ergonômica? | 0,3143 | Como pedir o equipamento |
+
+Perguntar quando o vale é creditado deu o mesmo score que perguntar
+quando ele vence. Mantive `buscar()` e o limiar. Na resposta e nas sugestões,
+passei a conferir se a seção ou o texto menciona o detalhe pedido, como
+vencimento ou cor. Essa regra depende das palavras usadas na pergunta.
+
+No reteste local, as três perguntas retornaram `nao_encontrado`, com fonte
+`nenhuma` e o score original. O cliente simulado do Bedrock recebeu zero
+chamadas. Em uma política sintética que continha os três detalhes, as
+mesmas perguntas receberam as respostas esperadas. Repeti também as dez
+perguntas oficiais e as 28 alternativas sem mudar os resultados anteriores.
+
 ## Parte 5 — Custo e operação
 
 ### Estimativa mensal

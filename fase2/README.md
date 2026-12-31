@@ -88,10 +88,13 @@ python -m pip install -r fase2/requirements.txt
 
 Nos próximos acessos, basta ativar o ambiente. Para executar os testes
 automatizados, use `python -m unittest discover -s fase2/tests -v`. As
-chamadas à AWS são simuladas. Para incluir os quatro testes com as políticas
+chamadas à AWS são simuladas. Para incluir os testes com as políticas
 do desafio, extraia o ZIP oficial de insumos na raiz do repositório.
-Sem `corpus/`, `metadados.csv` ou `perguntas_gabarito.csv`, esses quatro
-testes são pulados. Os demais usam dados sintéticos.
+Sem `corpus/`, `metadados.csv` ou `perguntas_gabarito.csv`, esses testes
+são pulados. Os demais usam dados sintéticos.
+
+Validei o Boto3 1.45.11 com os parâmetros `IfNoneMatch` da ingestão e
+`outputScope` do Guardrail. A versão 1.35.0 do SDK rejeitava os dois.
 
 ## Validar uma cópia da carga
 
@@ -214,7 +217,7 @@ as decisões que discutimos. As verificações de cada etapa estão em
 | 1 | Evitar duplicatas em reenvios. | Reenviei o CSV e conferi que o total de registros continuou em 13. |
 | 2 | Converter para Parquet e consultar por SQL. | Conferi os arquivos baixados, as contagens do JOIN e os volumes medidos pelo Athena. |
 | 3 | Comparar a origem e o destino e testar falhas. | Validei uma cópia com uma seção duplicada e repeti após corrigir a cópia. |
-| 4 | Integrar a busca ao Nova Micro, comparar as respostas e testar reformulações com confirmação. | Conferi as fontes, as dez respostas, os tokens, os tempos e a recusa da P10. Testei as perguntas alternativas localmente e comparei as saídas oficiais com o registro da execução. |
+| 4 | Integrar a busca ao Nova Micro, comparar as respostas, testar reformulações e corrigir três falsos positivos. | Conferi as fontes, as dez respostas, os tokens, os tempos e a recusa da P10. Repeti as perguntas alternativas e testei os três casos com e sem a informação na política. |
 | 5 | Estimar o custo, localizar os logs e remover as saídas antigas do Athena. | Conferi as premissas da calculadora com a P2 e a P4. Comparei os 14 arquivos com o backup antes da [limpeza](saidas.md#recursos-ao-final-dos-testes) e verifiquei os 32 objetos restantes depois. |
 | Stretch | Configurar os tópicos negados e ajustar o filtro de previsão do tempo em português. | Repeti a pergunta sobre chuva em Lisboa, testei outra cidade e conferi se as perguntas sobre férias e tempo de estudo continuavam passando. |
 
