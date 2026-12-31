@@ -3,7 +3,9 @@
 O S3 recebe o CSV e os documentos da Horizonte Tech. Uma Lambda registra
 cada envio e outra transforma o lote completo em Parquet. As tabelas
 ficam no Glue Data Catalog e as consultas rodam no Athena, em `us-east-1`.
-Os resultados medidos estão em [saidas.md](saidas.md).
+Os resultados medidos estão em [saidas.md](saidas.md). Na
+[reflexão](reflexao.md), comento os testes com perguntas alternativas,
+a resposta do Bedrock na P08 e as permissões da Lambda de transformação.
 
 ## Custo estimado
 
@@ -202,7 +204,8 @@ não oferece suporte oficial a português para esse filtro.
 
 Usei o Codex para revisar o plano, escrever e testar o código, operar
 o console da AWS, comparar resultados e preparar a documentação, os commits
-e o Pull Request. As verificações de cada etapa estão em
+e o Pull Request. Também usei a ferramenta para organizar na reflexão
+as decisões que discutimos. As verificações de cada etapa estão em
 [saidas.md](saidas.md).
 
 | Parte | O que pedi | Como validei |
@@ -218,3 +221,11 @@ e o Pull Request. As verificações de cada etapa estão em
 Aceitei a sugestão de registrar manualmente as duas partições pelo SQL.
 Já conhecia o esquema e assim evitei uma execução de crawler. Em troca,
 preciso atualizar o catálogo se surgirem novos valores de status.
+
+Rejeitei a sugestão de continuar ajustando o prompt do Bedrock naquele
+momento. Queria evitar complicar o projeto sem saber se isso melhoraria
+as respostas. Preferi [testar outras formas de perguntar](saidas.md#perguntas-alternativas)
+e conferir qual trecho chegaria ao modelo. Quando perguntei “Qual o prazo
+para solicitar férias?”, a busca colocou em primeiro lugar uma seção
+sobre reembolso. Mudar o prompt não faria o modelo receber a política
+de férias.
